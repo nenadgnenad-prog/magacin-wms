@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magacin WMS</title>
+<style>
+:root {
+  --bg: #f4f5f7; --panel: #fff; --tekst: #1d2330; --siva: #6b7280; --linija: #e3e6eb;
+  --plava: #2563eb; --zelena: #16a34a; --narandzasta: #ea8a0c; --crvena: #dc2626; --ljubicasta: #7c3aed;
+  --pod: #eef0f3; --regal-prazan: #d9f0df; --regal-pun: #c2410c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b; --panel: #1b1f27; --tekst: #e6e8ec; --siva: #9aa3b2; --linija: #2c323d;
+    --pod: #232832; --regal-prazan: #1f3a2a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--tekst); font-size: 14px; }
+header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--linija); flex-wrap: wrap; }
+header h1 { font-size: 18px; margin: 0; }
+header .firma { color: var(--siva); }
+header .desno { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+nav { display: flex; gap: 4px; padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--linija); overflow-x: auto; }
+nav button { border: 0; background: none; color: var(--siva); padding: 10px 14px; cursor: pointer; font: inherit; border-bottom: 2px solid transparent; white-space: nowrap; }
+nav button.aktivan { color: var(--plava); border-bottom-color: var(--plava); font-weight: 600; }
+main { padding: 16px 20px; max-width: 1400px; margin: 0 auto; }
+.strana { display: none; } .strana.aktivna { display: block; }
+.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kartica { background: var(--panel); border: 1px solid var(--linija); border-radius: 10px; padding: 14px; }
+.kpi .vrednost { font-size: 26px; font-weight: 700; margin-top: 4px; }
+.kpi .naslov { color: var(--siva); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.kpi .sitno { color: var(--siva); font-size: 12px; }
+.mreza { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .mreza { grid-template-columns: 1fr; } }
+h2 { font-size: 15px; margin: 0 0 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--linija); }
+th { color: var(--siva); font-weight: 600; font-size: 12px; }
+.oznaka { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.o-zelena { background: color-mix(in srgb, var(--zelena) 18%, transparent); color: var(--zelena); }
+.o-plava { background: color-mix(in srgb, var(--plava) 18%, transparent); color: var(--plava); }
+.o-narandzasta { background: color-mix(in srgb, var(--narandzasta) 20%, transparent); color: var(--narandzasta); }
+.o-crvena { background: color-mix(in srgb, var(--crvena) 18%, transparent); color: var(--crvena); }
+.o-siva { background: color-mix(in srgb, var(--siva) 18%, transparent); color: var(--siva); }
+.o-ljubicasta { background: color-mix(in srgb, var(--ljubicasta) 18%, transparent); color: var(--ljubicasta); }
+.traka { height: 8px; background: var(--linija); border-radius: 4px; overflow: hidden; min-width: 80px; }
+.traka > div { height: 100%; background: var(--plava); }
+button.dugme { background: var(--plava); color: #fff; border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; font: inherit; }
+button.dugme.sivo { background: var(--linija); color: var(--tekst); }
+button.dugme.malo { padding: 3px 8px; font-size: 12px; }
+input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--linija); border-radius: 6px; background: var(--bg); color: var(--tekst); }
+form.red { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+form.red label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--siva); }
+.dogadjaji { max-height: 420px; overflow-y: auto; }
+.dogadjaji div { padding: 6px 0; border-bottom: 1px solid var(--linija); display: flex; gap: 8px; }
+.dogadjaji .vreme { color: var(--siva); font-variant-numeric: tabular-nums; }
+.rampe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+@media (max-width: 700px) { .rampe { grid-template-columns: repeat(2, 1fr); } }
+.rampa { border: 1px solid var(--linija); border-radius: 8px; padding: 10px; min-height: 96px; }
+.rampa.slobodna { border-style: dashed; color: var(--siva); }
+.rampa .broj { font-weight: 700; }
+#mapa { width: 100%; height: auto; background: var(--panel); border-radius: 10px; border: 1px solid var(--linija); }
+#mapa .polje { cursor: pointer; stroke: var(--panel); stroke-width: .08; }
+#mapa .polje:hover { stroke: var(--plava); stroke-width: .25; }
+#mapa text { font-family: inherit; fill: var(--siva); }
+.mapa-raspored { display: grid; grid-template-columns: 1fr 320px; gap: 16px; }
+@media (max-width: 1000px) { .mapa-raspored { grid-template-columns: 1fr; } }
+.legenda { display: flex; gap: 14px; flex-wrap: wrap; color: var(--siva); font-size: 12px; margin-top: 8px; }
+.legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--b); vertical-align: -1px; }
+.nivoi td { padding: 5px; font-size: 12px; }
+.prazno { color: var(--siva); }
+.poruka { position: fixed; bottom: 20px; right: 20px; background: var(--tekst); color: var(--bg); padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .3s; }
+.poruka.vidi { opacity: 1; }
+.grafikon svg { width: 100%; height: 200px; }
+.tacka { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 Magacin WMS</h1>
+  <span class="firma" id="firma"></span>
+  <div class="desno">
+    <span class="sitno" id="sat"></span>
+    <button class="dugme sivo malo" id="sim" onclick="prekidac()">Simulacija</button>
+    <button class="dugme sivo malo" onclick="reset()">Novi podaci</button>
+  </div>
+</header>
+<nav id="nav">
+  <button data-s="pregled" class="aktivan">Pregled</button>
+  <button data-s="tlocrt">Tlocrt magacina</button>
+  <button data-s="kamioni">Utovar / istovar</button>
+  <button data-s="radnici">Radnici</button>
+  <button data-s="viljuskari">Viljuškari</button>
+  <button data-s="zalihe">Prijem / otprema</button>
+</nav>
+<main>
+  <!-- PREGLED -->
+  <section class="strana aktivna" id="pregled">
+    <div class="kpi" id="kpi"></div>
+    <div class="kartica" style="margin-bottom:16px">
+      <h2>Rampe</h2>
+      <div class="rampe" id="rampe-pregled"></div>
+    </div>
+    <div class="mreza">
+      <div class="kartica grafikon"><h2>Palete po satu (danas)</h2><div id="grafikon"></div>
+        <div class="legenda"><span style="--b:var(--zelena)">prijem</span><span style="--b:var(--plava)">otprema</span></div></div>
+      <div class="kartica"><h2>Poslednji događaji</h2><div class="dogadjaji" id="dogadjaji"></div></div>
+    </div>
+  </section>
+
+  <!-- TLOCRT -->
+  <section class="strana" id="tlocrt">
+    <div class="mapa-raspored">
+      <div>
+        <svg id="mapa" viewBox="-2 -9 64 61"></svg>
+        <div class="legenda">
+          <span style="--b:var(--regal-prazan)">prazno polje</span>
+          <span style="--b:#f59e0b">delimično</span>
+          <span style="--b:var(--regal-pun)">puno</span>
+          <span style="--b:var(--plava)">viljuškar u radu</span>
+          <span style="--b:var(--siva)">viljuškar slobodan / punjenje</span>
+          <span style="--b:var(--ljubicasta)">kamion</span>
+        </div>
+      </div>
+      <div class="kartica">
+        <h2 id="polje-naslov">Klikni na polje regala</h2>
+        <div id="polje-detalji" class="prazno">Prikazaće se svih 10 paletnih mesta (5 nivoa × 2 palete).</div>
+        <h2 style="margin-top:16px">Popunjenost po redu</h2>
+        <table id="redovi-tabela"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- KAMIONI -->
+  <section class="strana" id="kamioni">
+    <div class="kartica" style="margin-bottom:16px">
+      <h2>Prijavi kamion</h2>
+      <form class="red" onsubmit="noviKamion(event)">
+        <label>Registracija<input name="registracija" required placeholder="BG 123-AB"></label>
+        <label>Prevoznik<input name="prevoznik" placeholder="Trans Logistik"></label>
+        <label>Vrsta<select name="vrsta"><option>utovar</option><option>istovar</option></select></label>
+        <label>Broj paleta<input name="palete" type="number" min="1" max="40" value="20" required></label>
+        <button class="dugme">Prijavi</button>
+      </form>
+    </div>
+    <div class="kartica" style="margin-bottom:16px"><h2>Rampe</h2><div class="rampe" id="rampe-kamioni"></div></div>
+    <div class="kartica"><h2>Kamioni danas</h2><table id="kamioni-tabela"></table></div>
+  </section>
+
+  <!-- RADNICI -->
+  <section class="strana" id="radnici">
+    <div class="kartica"><h2>Radnici</h2><table id="radnici-tabela"></table></div>
+  </section>
+
+  <!-- VILJUSKARI -->
+  <section class="strana" id="viljuskari">
+    <div class="kartica"><h2>Viljuškari</h2><table id="viljuskari-tabela"></table></div>
+  </section>
+
+  <!-- ZALIHE -->
+  <section class="strana" id="zalihe">
+    <div class="mreza">
+      <div class="kartica">
+        <h2>Prijem palete</h2>
+        <form class="red" onsubmit="prijem(event)">
+          <label>Artikal<select name="artikal_id" id="artikli"></select></label>
+          <label>Količina<input name="kolicina" type="number" min="1" value="48" required></label>
+          <button class="dugme">Primi na lager</button>
+        </form>
+        <p class="sitno prazno">Sistem sam bira prvo slobodno mesto, prvo na nižim nivoima.</p>
+      </div>
+      <div class="kartica">
+        <h2>Otprema palete</h2>
+        <form class="red" onsubmit="otprema(event)">
+          <label>Lokacija (npr. C-03-2-1)<input name="lokacija" placeholder="prazno = bilo koja"></label>
+          <button class="dugme">Otpremi</button>
+        </form>
+        <p class="sitno prazno">Kod lokacije: red - polje - nivo - pozicija.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="poruka" id="poruka"></div>
+
+<script>
+let S = null;
+const $ = id => document.getElementById(id);
+const sat = t => t ? t.slice(11, 16) : "–";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("aktivan", x === b));
+  document.querySelectorAll(".strana").forEach(s => s.classList.toggle("aktivna", s.id === b.dataset.s));
+});
+
+function poruka(t) { const p = $("poruka"); p.textContent = t; p.classList.add("vidi"); setTimeout(() => p.classList.remove("vidi"), 2500); }
+async function post(url, telo) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(telo || {})});
+  return r.json();
+}
+
+const STATUS_V = {"u vožnji": "o-plava", "utovar": "o-ljubicasta", "istovar": "o-zelena", "slobodan": "o-siva", "na punjenju": "o-narandzasta"};
+const STATUS_K = {"na rampi": "o-plava", "čeka": "o-narandzasta", "najavljen": "o-siva", "otišao": "o-zelena"};
+const TIP_D = {"prijem": "o-zelena", "otprema": "o-plava", "kamion": "o-ljubicasta", "smena": "o-siva", "viljuškar": "o-narandzasta", "premeštanje": "o-siva", "popis": "o-siva"};
+
+function kpi() {
+  const k = S.kpi, pct = Math.round(100 * k.zauzeto / k.mesta);
+  const kartice = [
+    ["Popunjenost", pct + " %", `${k.zauzeto} / ${k.mesta} paletnih mesta`],
+    ["Radnici u smeni", k.radnika_u_smeni, `od ${k.radnika_ukupno} zaposlenih`],
+    ["Viljuškari u radu", k.viljuskara_aktivno, `od ${k.viljuskara_ukupno}`],
+    ["Primljeno danas", k.prijem_danas, "paleta"],
+    ["Otpremljeno danas", k.otprema_danas, "paleta"],
+    ["Kamiona završeno", k.kamiona_danas, `${k.kamiona_ceka} čeka na rampu`],
+  ];
+  $("kpi").innerHTML = kartice.map(([n, v, s]) =>
+    `<div class="kartica"><div class="naslov">${n}</div><div class="vrednost">${v}</div><div class="kpi sitno">${s}</div></div>`).join("");
+}
+
+function rampe(id, akcije) {
+  $(id).innerHTML = S.rampe.map(r => {
+    if (!r.kamion_id) return `<div class="rampa slobodna"><div class="broj">Rampa ${r.broj}</div>slobodna</div>`;
+    const pct = Math.round(100 * r.palete_gotovo / r.palete_plan);
+    return `<div class="rampa"><div class="broj">Rampa ${r.broj}</div>
+      <div>${esc(r.registracija)}</div>
+      <span class="oznaka ${r.vrsta === "utovar" ? "o-ljubicasta" : "o-zelena"}">${r.vrsta}</span>
+      <div class="sitno" style="margin:6px 0 4px">${r.palete_gotovo}/${r.palete_plan} paleta</div>
+      <div class="traka"><div style="width:${pct}%"></div></div>
+      ${akcije ? `<button class="dugme sivo malo" style="margin-top:6px" onclick="odlazak(${r.kamion_id})">Ispraćaj</button>` : ""}</div>`;
+  }).join("");
+}
+
+function grafikon() {
+  const sati = {};
+  S.po_satu.forEach(r => { sati[r.sat] = sati[r.sat] || {prijem: 0, otprema: 0}; sati[r.sat][r.tip] = r.n; });
+  const kljucevi = Object.keys(sati).map(Number).sort((a, b) => a - b);
+  if (!kljucevi.length) { $("grafikon").innerHTML = "<p class='prazno'>Nema podataka.</p>"; return; }
+  const max = Math.max(...kljucevi.map(s => Math.max(sati[s].prijem, sati[s].otprema)), 1);
+  const W = 600, H = 200, d = 24, sir = (W - 30) / kljucevi.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  [0, .5, 1].forEach(f => {
+    const y = H - d - f * (H - d - 10);
+    svg += `<line x1="30" x2="${W}" y1="${y}" y2="${y}" stroke="var(--linija)"/><text x="0" y="${y + 4}" font-size="11" fill="var(--siva)">${Math.round(f * max)}</text>`;
+  });
+  kljucevi.forEach((s, i) => {
+    const x = 30 + i * sir, b = Math.min(18, sir / 2 - 3);
+    [["prijem", "var(--zelena)", 0], ["otprema", "var(--plava)", 1]].forEach(([t, c, j]) => {
+      const h = (sati[s][t] / max) * (H - d - 10);
+      svg += `<rect x="${x + sir / 2 - b - 1 + j * (b + 2)}" y="${H - d - h}" width="${b}" height="${h}" rx="2" fill="${c}"><title>${s}h ${t}: ${sati[s][t]}</title></rect>`;
+    });
+    svg += `<text x="${x + sir / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--siva)">${s}h</text>`;
+  });
+  $("grafikon").innerHTML = svg + "</svg>";
+}
+
+function dogadjaji() {
+  $("dogadjaji").innerHTML = S.dogadjaji.map(d =>
+    `<div><span class="vreme">${sat(d.vreme)}</span><span class="oznaka ${TIP_D[d.tip] || "o-siva"}">${d.tip}</span>
+     <span>${esc(d.opis)}${d.viljuskar ? ` · <b>${d.viljuskar}</b>` : ""}${d.radnik ? ` · ${esc(d.radnik)}` : ""}</span></div>`).join("");
+}
+
+// ---------------- tlocrt (Y je okrenut: jug/rampe dole)
+const Y = y => 50 - y;
+function mapa() {
+  const boja = p => { const f = p.zauzeto / p.mesta; return f === 0 ? "var(--regal-prazan)" : f < 0.7 ? "#f59e0b" : "var(--regal-pun)"; };
+  let s = `<rect x="0" y="0" width="60" height="50" fill="var(--pod)" stroke="var(--siva)" stroke-width=".3"/>`;
+  s += `<rect x="0" y="${Y(10)}" width="60" height="10" fill="var(--plava)" opacity=".06"/>`;
+  s += `<text x="30" y="${Y(10) + 1.6}" font-size="1.3" text-anchor="middle">ZONA PRIJEMA / OTPREME</text>`;
+  s += `<rect x="0" y="0" width="12" height="10" fill="var(--siva)" opacity=".15"/><text x="6" y="5.4" font-size="1.4" text-anchor="middle">Kancelarija</text>`;
+  s += `<rect x="13" y="${Y(27)}" width="46" height="4" fill="#ef4444" opacity=".08"/><text x="59" y="${Y(25) + .5}" font-size="1" text-anchor="end" fill="#ef4444">protivpožarni put</text>`;
+  s += `<rect x="52" y="1" width="7" height="6" fill="var(--narandzasta)" opacity=".12"/><text x="55.5" y="6.4" font-size="1" text-anchor="middle">punjači</text>`;
+  S.polja.forEach(p => {
+    s += `<rect class="polje" x="${p.x - 0.55}" y="${Y(p.y + 1.35)}" width="1.1" height="2.7" fill="${boja(p)}" onclick="polje('${p.red}',${p.polje})"><title>${p.red}-${String(p.polje).padStart(2, "0")}: ${p.zauzeto}/${p.mesta}</title></rect>`;
+  });
+  S.redovi.forEach(r => { s += `<text x="${r.x}" y="${Y(38.6)}" font-size="1.2" text-anchor="middle" font-weight="700">${r.red}</text>`; });
+  S.rampe.forEach(r => {
+    s += `<rect x="${r.x - 1.75}" y="49.6" width="3.5" height=".8" fill="${r.kamion_id ? "var(--ljubicasta)" : "var(--linija)"}"/>`;
+    s += `<text x="${r.x}" y="${r.kamion_id ? 59.4 : 52.2}" font-size="1.1" text-anchor="middle">R${r.broj}</text>`;
+    if (r.kamion_id) s += `<rect x="${r.x - 1.3}" y="50.6" width="2.6" height="7.5" rx=".3" fill="var(--ljubicasta)" opacity=".8"><title>${esc(r.registracija)} – ${r.vrsta} ${r.palete_gotovo}/${r.palete_plan}</title></rect>`;
+  });
+  S.viljuskari.forEach(v => {
+    const radi = ["u vožnji", "utovar", "istovar"].includes(v.status);
+    s += `<g style="transition:transform 2s linear" transform="translate(${v.x},${Y(v.y)})"><circle r=".9" fill="${radi ? "var(--plava)" : "var(--siva)"}" stroke="var(--panel)" stroke-width=".2"><title>${v.oznaka} – ${v.status}${v.vozac ? " – " + esc(v.vozac) : ""}</title></circle>
+          <text y="-1.3" font-size="1" text-anchor="middle" fill="var(--tekst)">${v.oznaka}</text></g>`;
+  });
+  // mapa je okrenuta tako da su rampe dole; kamioni su ispod zida
+  $("mapa").setAttribute("viewBox", "-1 -2 62 62");
+  $("mapa").innerHTML = s;
+  $("redovi-tabela").innerHTML = "<tr><th>Red</th><th>Zauzeto</th><th></th></tr>" + S.redovi.map(r =>
+    `<tr><td><b>${r.red}</b></td><td>${r.zauzeto}/${r.mesta}</td><td><div class="traka"><div style="width:${100 * r.zauzeto / r.mesta}%"></div></div></td></tr>`).join("");
+}
+
+async function polje(red, p) {
+  const lok = await (await fetch(`/api/polje/${red}/${p}`)).json();
+  $("polje-naslov").textContent = `Polje ${red}-${String(p).padStart(2, "0")}`;
+  $("polje-detalji").classList.remove("prazno");
+  $("polje-detalji").innerHTML = `<table class="nivoi"><tr><th>Lokacija</th><th>Artikal</th><th>Kol.</th></tr>` + lok.map(l =>
+    `<tr><td>${l.kod}</td><td>${l.naziv ? esc(l.naziv) + `<div class="sitno prazno">${esc(l.kupac)}</div>` : "<span class='prazno'>prazno</span>"}</td><td>${l.kolicina ?? ""}</td></tr>`).join("") + "</table>";
+}
+
+function kamioni() {
+  rampe("rampe-kamioni", true);
+  $("kamioni-tabela").innerHTML = "<tr><th>Registracija</th><th>Prevoznik</th><th>Vrsta</th><th>Palete</th><th>Status</th><th>Rampa</th><th>Dolazak</th><th>Odlazak</th><th></th></tr>" +
+    S.kamioni.map(k => `<tr><td><b>${esc(k.registracija)}</b></td><td>${esc(k.prevoznik)}</td><td>${k.vrsta}</td>
+      <td>${k.palete_gotovo}/${k.palete_plan}</td><td><span class="oznaka ${STATUS_K[k.status]}">${k.status}</span></td>
+      <td>${k.rampa ?? "–"}</td><td>${sat(k.dolazak)}</td><td>${sat(k.odlazak)}</td>
+      <td>${k.status === "čeka" ? `<button class="dugme malo" onclick="naRampu(${k.id})">Na rampu</button>` : ""}</td></tr>`).join("");
+}
+
+function radnici() {
+  $("radnici-tabela").innerHTML = "<tr><th>Ime</th><th>Uloga</th><th>Status</th><th>Prijava</th><th>Obrađeno paleta danas</th><th></th></tr>" +
+    S.radnici.map(r => `<tr><td><b>${esc(r.ime)}</b></td><td>${r.uloga}</td>
+      <td><span class="oznaka ${r.u_smeni ? "o-zelena" : "o-siva"}">${r.u_smeni ? "u smeni" : "nije u smeni"}</span></td>
+      <td>${r.u_smeni ? sat(r.prijava) : "–"}</td><td>${r.obradjeno_danas}</td>
+      <td><button class="dugme sivo malo" onclick="smena(${r.id})">${r.u_smeni ? "Odjavi" : "Prijavi"}</button></td></tr>`).join("");
+}
+
+function viljuskari() {
+  $("viljuskari-tabela").innerHTML = "<tr><th>Oznaka</th><th>Tip</th><th>Status</th><th>Vozač</th><th>Baterija</th><th>Moto-sati</th></tr>" +
+    S.viljuskari.map(v => `<tr><td><b>${v.oznaka}</b></td><td>${v.tip}</td><td><span class="oznaka ${STATUS_V[v.status]}">${v.status}</span></td>
+      <td>${esc(v.vozac) || "<span class='prazno'>–</span>"}</td>
+      <td><div style="display:flex;gap:8px;align-items:center"><div class="traka"><div style="width:${v.baterija}%;background:${v.baterija < 30 ? "var(--crvena)" : "var(--zelena)"}"></div></div>${v.baterija} %</div></td>
+      <td>${Math.round(v.sati_rada)} h</td></tr>`).join("");
+}
+
+let artikliPopunjeni = false;
+async function osvezi() {
+  try { S = await (await fetch("/api/stanje")).json(); } catch (e) { $("sat").textContent = "server nije dostupan"; return; }
+  $("firma").textContent = `${S.firma.naziv} · ${S.firma.magacin} · ${S.firma.povrsina} m²`;
+  $("sat").textContent = S.vreme.slice(11);
+  $("sim").textContent = S.simulacija ? "⏸ Zaustavi simulaciju" : "▶ Pokreni simulaciju";
+  if (!artikliPopunjeni) { $("artikli").innerHTML = S.artikli.map(a => `<option value="${a.id}">${a.sifra} – ${esc(a.naziv)}</option>`).join(""); artikliPopunjeni = true; }
+  kpi(); rampe("rampe-pregled", false); grafikon(); dogadjaji(); mapa(); kamioni(); radnici(); viljuskari();
+}
+
+async function prekidac() { await post("/api/simulacija"); osvezi(); }
+async function reset() { if (confirm("Obrisati sve i napraviti nove probne podatke?")) { await post("/api/reset"); artikliPopunjeni = false; osvezi(); } }
+async function smena(id) { await post(`/api/radnik/${id}/smena`); osvezi(); }
+async function naRampu(id) { const r = await post(`/api/kamion/${id}/rampa`); poruka(r.ok ? `Kamion na rampi ${r.rampa}` : "Nema slobodne rampe"); osvezi(); }
+async function odlazak(id) { await post(`/api/kamion/${id}/odlazak`); poruka("Kamion ispraćen"); osvezi(); }
+async function noviKamion(e) { e.preventDefault(); await post("/api/kamion", Object.fromEntries(new FormData(e.target))); e.target.reset(); poruka("Kamion prijavljen"); osvezi(); }
+async function prijem(e) { e.preventDefault(); const r = await post("/api/prijem", Object.fromEntries(new FormData(e.target))); poruka(r.ok ? `Paleta smeštena na ${r.lokacija}` : "Magacin je pun"); osvezi(); }
+async function otprema(e) { e.preventDefault(); const r = await post("/api/otprema", Object.fromEntries(new FormData(e.target))); poruka(r.ok ? `Otpremljena paleta sa ${r.lokacija}` : "Na toj lokaciji nema palete"); e.target.reset(); osvezi(); }
+
+osvezi();
+setInterval(osvezi, 2000);
+</script>
+</body>
+</html>
