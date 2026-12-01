@@ -35,6 +35,7 @@ button{border:1px solid #344861;background:#1c2b40;color:#dce8f7;padding:8px 11p
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (()=>{const canvas=document.querySelector("#view"),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x0d1727);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1727);scene.fog=new THREE.Fog(0x0d1727,75,145);
@@ -44,7 +45,7 @@ const mat=(c,m=0,r=.75)=>new THREE.MeshStandardMaterial({color:c,metalness:m,rou
 const floor=mat(0x263445),steel=mat(0x52677f,.65),orange=mat(0xe58b32,.25),green=mat(0x35c995),amber=mat(0xf5a94b),red=mat(0xf16b78),pallet=mat(0x9a754d);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(64,.35,54),floor);ground.position.set(30,-.25,25);scene.add(ground);
 const grid=new THREE.GridHelper(60,30,0x45617d,0x263b53);grid.position.set(30,-.06,25);scene.add(grid);
-const warehouse=new THREE.Group();scene.add(warehouse);const pickables=[];let current=null;
+const warehouse=new THREE.Group();scene.add(warehouse);const pickables=[];let current=null,blenderAsset=null,blenderClips=[],mixer=null;
 function box(parent,x,y,z,sx,sy,sz,material,selectable=false,meta=null){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);parent.add(o);if(selectable){o.userData=meta||{};pickables.push(o)}return o}
 function clear(){while(warehouse.children.length){const o=warehouse.children[0];warehouse.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose()})}pickables.length=0}
 function colorFor(r){return r>=.72?green:r>.18?amber:red}
@@ -59,8 +60,22 @@ box(g,0,.95,0,2.25,1.7,5.8,trailer);box(g,0,.8,-3.05,2.15,1.5,1.55,cab);box(g,0,
 for(const x of [-.92,.92])for(const z of [-2.6,-1.7,1.7,2.3]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,16),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.35,z);g.add(w)}
 g.position.set(Number(r.x)||10,0,-4.1);fleet.add(g);return g}
 let forkliftGroups=[],truckGroups=[];
+function addBlenderWarehouse(data){
+ const model=blenderAsset.clone(true);
+ model.position.set(-30,0,25);
+ warehouse.add(model);
+ if(blenderClips.length){mixer=new THREE.AnimationMixer(model);blenderClips.forEach(clip=>mixer.clipAction(clip).play())}
+ const invisible=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+ const grouped={};data.polja.forEach(p=>(grouped[p.red]??=[]).push(p));
+ data.redovi.forEach(row=>(grouped[row.red]||[]).forEach(field=>{
+  const x=(Number(row.x)||30)-30,z=25-(Number(field.y)||25);
+  box(warehouse,x,4,z,1.55,8.2,2.65,invisible,true,{red:row.red,polje:field.polje,ratio:field.zauzeto+"/"+field.mesta});
+ }));
+}
 function build(data){
-clear();forkliftGroups.forEach(g=>fleet.remove(g));truckGroups.forEach(g=>fleet.remove(g));forkliftGroups=[];truckGroups=[];
+clear();
+if(blenderAsset){addBlenderWarehouse(data);return;}
+forkliftGroups.forEach(g=>fleet.remove(g));truckGroups.forEach(g=>fleet.remove(g));forkliftGroups=[];truckGroups=[];
 const wall=mat(0x8998a9,.25,.65),column=mat(0x52677f,.65,.4),beam=mat(0xe58b32,.35,.42),upright=mat(0x315b91,.55,.38),palletWood=mat(0x98724b,.05,.9),cartons=[mat(0xb68b58),mat(0xd0b184),mat(0x7897b5),mat(0x8f9da8)];
 // hala, bez krova da bi se unutrašnjost jasno videla
 box(warehouse,30,-.12,25,60,.22,50,floor);
@@ -111,7 +126,7 @@ for(let x=2;x<59;x+=3)box(warehouse,x,.04,25,.12,.035,3.5,mat(0xe5b64b));
 (data.rampe||[]).filter(r=>r.kamion_id).forEach(r=>truckGroups.push(makeTruck(r)));
 }
 function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
-function frame(t){requestAnimationFrame(frame);fleetObjects.forEach((g,i)=>{g.position.y=.025+Math.sin(t/420+i)*.025});controls.update();renderer.render(scene,camera)}frame();
+let previousFrame=0;function frame(t){requestAnimationFrame(frame);if(mixer)mixer.update(Math.min(.05,(t-previousFrame)/1000||0));previousFrame=t;controls.update();renderer.render(scene,camera)}frame();
 function focus(x,z){controls.target.set(x,2.5,z);camera.position.set(x+18,17,z+22)}
 function showDetails(row,field){const boxEl=document.querySelector("#details");boxEl.className="";if(!field){boxEl.innerHTML="<strong>Red "+row.red+"</strong><br>Ukupno mesta: "+row.mesta+"<br>Zauzeto: "+row.zauzeto+"<div class='bar'><i style='width:"+(100*row.zauzeto/Math.max(1,row.mesta))+"%'></i></div>";return}
 boxEl.innerHTML="<strong>Polje "+field.red+"-"+String(field.polje).padStart(2,"0")+"</strong><br>Zauzeto: "+field.zauzeto+" / "+field.mesta+"<div class='bar'><i style='width:"+(100*field.zauzeto/Math.max(1,field.mesta))+"%'></i></div><div id='slotInfo' class='empty'>Učitavanje paletnih mesta...</div>";
@@ -119,8 +134,15 @@ fetch("/api/polje/"+encodeURIComponent(field.red)+"/"+field.polje).then(r=>r.jso
 }
 let snapshot=null;
 async function load(){try{const r=await fetch("/api/stanje",{cache:"no-store"});if(!r.ok)throw Error("API "+r.status);const d=await r.json();snapshot=d;build(d);const total=d.kpi.mesta,occupied=d.kpi.zauzeto;document.querySelector("#total").textContent=total.toLocaleString("sr-RS");document.querySelector("#occupied").textContent=occupied.toLocaleString("sr-RS");document.querySelector("#fill").textContent=Math.round(100*occupied/Math.max(1,total))+"%";document.querySelector("#rows").textContent=d.redovi.length;document.querySelector("#state").textContent="● Povezano · WMS podaci";document.querySelector("#state").style.color="#35c995";}catch(e){document.querySelector("#state").textContent="● WMS server nije dostupan";document.querySelector("#state").style.color="#f16b78";}}
-const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables);if(!hit.length||!snapshot)return;const m=hit[0].object,redRow=snapshot.redovi.find(x=>x.red===m.userData.red),field=snapshot.polja.find(x=>x.red===m.userData.red&&x.polje===m.userData.polje);if(redRow){focus(Number(redRow.x)||30,field?Number(field.y)||25:25);showDetails(redRow,field)}});
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables);if(!hit.length||!snapshot)return;const m=hit[0].object,redRow=snapshot.redovi.find(x=>x.red===m.userData.red),field=snapshot.polja.find(x=>x.red===m.userData.red&&x.polje===m.userData.polje);if(redRow){focus(blenderAsset?(Number(redRow.x)||30)-30:(Number(redRow.x)||30),blenderAsset?25-(field?Number(field.y)||25:25):(field?Number(field.y)||25:25));showDetails(redRow,field)}});
 document.querySelector("#home").onclick=()=>{camera.position.set(75,55,85);controls.target.set(30,2,25)};document.querySelector("#top").onclick=()=>{camera.position.set(30,105,25);controls.target.set(30,0,25)};document.querySelector("#refresh").onclick=load;
+const gltfLoader=new THREE.GLTFLoader();
+gltfLoader.load("/static/models/magacin.glb",gltf=>{
+ blenderAsset=gltf.scene;blenderClips=gltf.animations||[];
+ document.querySelector("#state").textContent="● Originalni Blender model učitan";
+ document.querySelector("#state").style.color="#35c995";
+ if(snapshot)build(snapshot);
+},undefined,error=>{console.info("GLB još nije postavljen; koristi se rezervni 3D prikaz.",error);});
 camera.position.set(75,55,85);load();setInterval(load,10000);
 })();
 </script>
