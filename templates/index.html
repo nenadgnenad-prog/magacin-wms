@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Magacin WMS</title>
+<title>SMART WAREHOUSE | Warehouse Management System</title>
 <style>
 :root {
   --bg: #f4f5f7; --panel: #fff; --tekst: #1d2330; --siva: #6b7280; --linija: #e3e6eb;
@@ -75,38 +75,117 @@ form.red label { display: flex; flex-direction: column; gap: 4px; font-size: 12p
 .poruka.vidi { opacity: 1; }
 .grafikon svg { width: 100%; height: 200px; }
 .tacka { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* SMART WAREHOUSE — professional operations interface */
+:root {
+ color-scheme: dark;
+ --bg:#0b1220; --panel:#111c2e; --tekst:#e8eef8; --siva:#91a0b7; --linija:#26354b;
+ --plava:#55a6ff; --zelena:#35c995; --narandzasta:#f5a94b; --crvena:#f16b78; --ljubicasta:#a78bfa;
+ --pod:#0d1727; --regal-prazan:#193a37; --regal-pun:#b96835;
+}
+body { background:radial-gradient(ellipse at 50% -25%,#1a2b46 0%,var(--bg) 55%); color:var(--tekst); letter-spacing:.01em; }
+header { min-height:76px; padding:13px clamp(16px,3vw,38px); gap:14px; background:rgba(12,20,34,.94); border-bottom:1px solid #26364c; box-shadow:0 8px 28px #02081755; }
+.brand-mark { width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#2475c9,#17416e);color:white;font-weight:800;letter-spacing:-.06em;box-shadow:0 6px 18px #1c68b755; }
+.brand-copy h1 {font-size:15px;letter-spacing:.13em;font-weight:800;margin:0;color:#f4f7fc}
+.brand-copy span {display:block;font-size:9px;letter-spacing:.19em;color:#7f94b2;margin-top:4px}
+header .firma {font-size:11px;border-left:1px solid var(--linija);padding-left:16px;color:#91a0b7}
+header .desno {gap:13px}
+.live-state {font-size:9px;letter-spacing:.12em;color:#9aabc2;display:flex;align-items:center;gap:7px}
+.live-state i,.status-dot,.activity-pulse {width:7px;height:7px;border-radius:50%;background:var(--zelena);box-shadow:0 0 0 4px #35c9951c;display:inline-block}
+#sat {font-variant-numeric:tabular-nums;color:#d9e5f5;font-size:12px}
+nav {padding:0 clamp(12px,3vw,38px);background:#0e1929;border-bottom:1px solid #26364c;gap:7px}
+nav button {padding:15px 13px;font-size:12px;color:#899ab3;transition:color .2s,border-color .2s}
+nav button:hover {color:#fff}
+nav button.aktivan {color:#75baff;border-bottom-color:#55a6ff}
+main {max-width:1600px;padding:26px clamp(14px,3vw,38px) 48px}
+.page-heading {display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:0 0 22px;flex-wrap:wrap}
+.page-heading h2 {font-size:27px;letter-spacing:-.035em;margin:5px 0 6px}
+.page-heading p {margin:0;color:var(--siva);font-size:12px}
+.eyebrow {font-size:9px;letter-spacing:.17em;color:#70aee9;font-weight:800}
+.heading-meta {display:flex;align-items:center;gap:9px;color:#b8c6d9;font-size:11px;padding:10px 13px;border:1px solid var(--linija);border-radius:9px;background:#111c2e}
+.heading-meta small {color:#71839d;border-left:1px solid var(--linija);padding-left:10px}
+.kpi {grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:25px}
+.kpi .kartica {position:relative;overflow:hidden;min-height:112px;padding:17px;background:linear-gradient(145deg,#15243a,#101a2b);border:1px solid #2a3b53;border-radius:12px;box-shadow:0 9px 24px #02081726;transition:transform .22s,border-color .22s}
+.kpi .kartica:hover {transform:translateY(-3px);border-color:#4775a8}
+.kpi .naslov {font-size:9px;letter-spacing:.12em;color:#8fa2bd}
+.kpi .vrednost {font-size:29px;line-height:1.2;margin-top:12px;color:#f2f7ff;font-weight:750;font-variant-numeric:tabular-nums}
+.kpi .sitno {font-size:10px;color:#8293ab;margin-top:5px}
+.kartica {background:linear-gradient(145deg,#142238,#101a2a);border:1px solid #293b54;border-radius:12px;padding:17px;box-shadow:0 10px 28px #02081724}
+.section-heading {display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.section-heading h2,.card-heading h2 {margin:4px 0 0;font-size:14px}
+.section-note,.chart-period {font-size:9px;letter-spacing:.12em;color:#8ca1bd;border:1px solid #2b3c54;border-radius:6px;padding:6px 8px}
+.docks-panel {background:#111d30}
+.rampe {gap:10px}
+.rampa {background:#14243a;border:1px solid #2a3d57;border-radius:9px;padding:12px;min-height:112px;transition:border-color .2s,transform .2s}
+.rampa:hover {border-color:#528bc1;transform:translateY(-2px)}
+.rampa.slobodna {background:#101b2b;border-style:dashed;color:#7f91aa}
+.rampa .broj {font-size:11px;color:#b8c9df;margin-bottom:7px}
+.mreza {gap:15px}
+.analytics-grid {grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr)}
+.card-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.grafikon svg {height:220px;overflow:visible}
+.dogadjaji {max-height:300px}
+.dogadjaji div {align-items:center;padding:10px 2px;border-bottom:1px solid #26364a;font-size:11px;color:#c2cee0}
+.dogadjaji .vreme {font-size:10px;color:#8193ad;min-width:42px}
+.oznaka {font-size:9px;letter-spacing:.04em;padding:4px 8px}
+button.dugme {background:linear-gradient(135deg,#287ed0,#1e61a7);border:1px solid #4594e5;border-radius:7px;padding:8px 13px;font-size:11px;font-weight:700;transition:filter .2s,transform .2s}
+button.dugme:hover {filter:brightness(1.14);transform:translateY(-1px)}
+button.dugme.sivo {background:#1c2b40;border:1px solid #344861;color:#c5d2e4}
+input,select {background:#0d1929;border:1px solid #30435d;border-radius:7px;color:#e8eef8;padding:9px 10px}
+input:focus,select:focus {outline:2px solid #55a6ff55;border-color:#55a6ff}
+table {font-size:12px}
+th,td {border-bottom:1px solid #26364a;padding:10px 9px}
+th {color:#8498b5;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+td {color:#c7d3e4}
+.traka {background:#26364a;height:7px}
+.traka>div {background:linear-gradient(90deg,#287ed0,#58b6ff);border-radius:5px;transition:width .5s ease}
+#mapa {background:#0e1a2b;border:1px solid #2a3d57;border-radius:12px;box-shadow:inset 0 0 50px #02081740}
+#mapa .polje {transition:filter .18s,stroke-width .18s}
+#mapa .polje:hover {filter:brightness(1.45);stroke-width:.4}
+.mapa-raspored {grid-template-columns:minmax(0,1fr) 330px}
+.poruka {background:#e8f1fc;color:#10243d;border:1px solid #8bb7e7;box-shadow:0 10px 35px #0007;border-radius:9px}
+@media(max-width:1150px){.kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){header .firma{display:none}.live-state{display:none}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid,.mapa-raspored{grid-template-columns:1fr}.heading-meta{display:none}.page-heading h2{font-size:22px}main{padding-top:18px}.rampe{grid-template-columns:repeat(2,minmax(0,1fr))}table{display:block;overflow-x:auto;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
 <header>
-  <h1>📦 Magacin WMS</h1>
+  <div class="brand-mark">SW</div>
+  <div class="brand-copy"><h1>SMART WAREHOUSE</h1><span>WAREHOUSE MANAGEMENT SYSTEM</span></div>
   <span class="firma" id="firma"></span>
   <div class="desno">
+    <span class="live-state"><i></i> LIVE SIMULATION</span>
     <span class="sitno" id="sat"></span>
     <button class="dugme sivo malo" id="sim" onclick="prekidac()">Simulacija</button>
     <button class="dugme sivo malo" onclick="reset()">Novi podaci</button>
   </div>
 </header>
 <nav id="nav">
-  <button data-s="pregled" class="aktivan">Pregled</button>
-  <button data-s="tlocrt">Tlocrt magacina</button>
-  <button data-s="kamioni">Utovar / istovar</button>
-  <button data-s="radnici">Radnici</button>
-  <button data-s="viljuskari">Viljuškari</button>
-  <button data-s="zalihe">Prijem / otprema</button>
+  <button data-s="pregled" class="aktivan">Kontrolna tabla</button>
+  <button data-s="tlocrt">Mapa skladišta</button>
+  <button data-s="kamioni">Rampe i transport</button>
+  <button data-s="radnici">Zaposleni</button>
+  <button data-s="viljuskari">Vozni park</button>
+  <button data-s="zalihe">Upravljanje zalihama</button>
 </nav>
 <main>
   <!-- PREGLED -->
   <section class="strana aktivna" id="pregled">
+    <div class="page-heading">
+      <div><div class="eyebrow">OPERATIVNI CENTAR / PREGLED</div><h2>Kontrolna tabla</h2><p>Pregled stanja skladišta, logističkih operacija i resursa u realnom vremenu.</p></div>
+      <div class="heading-meta"><span class="status-dot"></span> Sistem aktivan <small id="datum-status">Automatsko osvežavanje</small></div>
+    </div>
     <div class="kpi" id="kpi"></div>
-    <div class="kartica" style="margin-bottom:16px">
-      <h2>Rampe</h2>
+    <div class="section-heading"><div><div class="eyebrow">LOGISTIKA</div><h2>Aktivnost utovarnih rampi</h2></div><span class="section-note">6 DOSTUPNIH POZICIJA</span></div>
+    <div class="kartica docks-panel" style="margin-bottom:16px">
       <div class="rampe" id="rampe-pregled"></div>
     </div>
-    <div class="mreza">
-      <div class="kartica grafikon"><h2>Palete po satu (danas)</h2><div id="grafikon"></div>
+    <div class="mreza analytics-grid">
+      <div class="kartica grafikon"><div class="card-heading"><div><div class="eyebrow">PROTOK ROBE</div><h2>Prijem i otprema po satu</h2></div><span class="chart-period">DANAS</span></div><div id="grafikon"></div>
         <div class="legenda"><span style="--b:var(--zelena)">prijem</span><span style="--b:var(--plava)">otprema</span></div></div>
-      <div class="kartica"><h2>Poslednji događaji</h2><div class="dogadjaji" id="dogadjaji"></div></div>
+      <div class="kartica"><div class="card-heading"><div><div class="eyebrow">SISTEMSKI ZAPISI</div><h2>Poslednji događaji</h2></div><span class="activity-pulse"></span></div><div class="dogadjaji" id="dogadjaji"></div></div>
     </div>
   </section>
 
