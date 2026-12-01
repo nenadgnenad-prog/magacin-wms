@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMART WAREHOUSE | 3D Digital Twin</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#26364c;--text:#e8eef8;--muted:#91a0b7;--blue:#55a6ff;--green:#35c995;--amber:#f5a94b;--red:#f16b78}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1a2b46,var(--bg) 60%);color:var(--text);font:14px "Segoe UI",system-ui,sans-serif}
+header{height:68px;display:flex;align-items:center;gap:14px;padding:0 28px;border-bottom:1px solid var(--line);background:#0c1422}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(145deg,#287ed0,#17416e);display:grid;place-items:center;font-weight:800}
+.brand{font-weight:800;letter-spacing:.14em}.sub{display:block;color:var(--muted);font-size:9px;letter-spacing:.18em;margin-top:3px}
+header a{margin-left:auto;color:#8fc5ff;text-decoration:none;font-size:12px}main{max-width:1600px;margin:auto;padding:26px}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:18px}.eyebrow{color:#70aee9;font-size:9px;letter-spacing:.17em;font-weight:800}
+h1{font-size:26px;margin:5px 0}p{color:var(--muted);margin:0;font-size:12px}.live{font-size:11px;color:var(--green)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.kpi,.panel{background:linear-gradient(145deg,#142238,#101a2a);border:1px solid #293b54;border-radius:12px;padding:14px}
+.kpi span{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em;text-transform:uppercase}.kpi b{display:block;font-size:24px;margin-top:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}.viewport{position:relative;height:min(70vh,690px);min-height:430px;border-radius:12px;overflow:hidden;border:1px solid #293b54;background:linear-gradient(#142238,#0b1422)}
+canvas{width:100%;height:100%;display:block}.tools{position:absolute;top:12px;left:12px;display:flex;gap:7px;flex-wrap:wrap}
+button{border:1px solid #344861;background:#1c2b40;color:#dce8f7;padding:8px 11px;border-radius:7px;cursor:pointer;font:inherit;font-size:11px}button:hover{border-color:var(--blue);color:white}
+.hint{position:absolute;bottom:12px;left:12px;color:#91a0b7;background:#0b1220cc;padding:7px 10px;border-radius:6px;font-size:10px;pointer-events:none}
+.side{display:flex;flex-direction:column;gap:12px}.panel h2{font-size:13px;margin:0 0 12px}.empty{color:var(--muted);font-size:12px;line-height:1.6}
+#details{font-size:12px;line-height:1.8}#details strong{color:#fff}.bar{height:7px;background:#26364a;border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#287ed0,#58b6ff)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:10px;color:var(--muted)}.key{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.error{color:var(--red);font-size:12px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.viewport{height:58vh}}@media(max-width:620px){main{padding:15px}.kpis{grid-template-columns:repeat(2,1fr)}.side{grid-template-columns:1fr}header{padding:0 15px}.viewport{min-height:360px}}
+</style>
+</head>
+<body>
+<header><div class="logo">SW</div><div><div class="brand">SMART WAREHOUSE</div><span class="sub">3D DIGITAL TWIN · OPERATIONS VIEW</span></div><a href="/">← Kontrolna tabla</a></header>
+<main>
+<div class="heading"><div><div class="eyebrow">OPERATIVNI CENTAR / DIGITAL TWIN</div><h1>Interaktivni 3D magacin</h1><p>Pregled regala i zauzetosti povezan sa podacima WMS sistema.</p></div><span class="live" id="state">● Povezivanje sa WMS...</span></div>
+<div class="kpis"><div class="kpi"><span>Paletnih mesta</span><b id="total">—</b></div><div class="kpi"><span>Zauzeto</span><b id="occupied">—</b></div><div class="kpi"><span>Popunjenost</span><b id="fill">—</b></div><div class="kpi"><span>Redova regala</span><b id="rows">—</b></div></div>
+<div class="layout"><div class="viewport"><canvas id="view"></canvas><div class="tools"><button id="home">Početni pogled</button><button id="top">Pogled odozgo</button><button id="refresh">Osveži podatke</button></div><div class="hint">Prevuci za rotaciju · točkić za zumiranje · klikni na red regala za detalje</div></div>
+<aside class="side"><section class="panel"><h2>Izabrana lokacija</h2><div id="details" class="empty">Izaberi red ili polje regala u 3D prikazu.</div></section><section class="panel"><h2>Legenda zauzetosti</h2><div class="legend"><span><i class="key" style="background:#35c995"></i>Visoka</span><span><i class="key" style="background:#f5a94b"></i>Delimična</span><span><i class="key" style="background:#f16b78"></i>Prazna</span><span><i class="key" style="background:#60748f"></i>Konstrukcija</span></div><p style="margin-top:14px">Podaci se preuzimaju iz WMS baze. Prikaz se automatski osvežava.</p></section></aside></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(()=>{const canvas=document.querySelector("#view"),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x0d1727);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1727);scene.fog=new THREE.Fog(0x0d1727,75,145);
+const camera=new THREE.PerspectiveCamera(43,1,.1,250);const controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(30,3,25);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=12;controls.maxDistance=115;
+scene.add(new THREE.HemisphereLight(0xdceaff,0x34445a,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-30,55,35);scene.add(sun);
+const mat=(c,m=0,r=.75)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const floor=mat(0x263445),steel=mat(0x52677f,.65),orange=mat(0xe58b32,.25),green=mat(0x35c995),amber=mat(0xf5a94b),red=mat(0xf16b78),pallet=mat(0x9a754d);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(64,.35,54),floor);ground.position.set(30,-.25,25);scene.add(ground);
+const grid=new THREE.GridHelper(60,30,0x45617d,0x263b53);grid.position.set(30,-.06,25);scene.add(grid);
+const warehouse=new THREE.Group();scene.add(warehouse);const pickables=[];let current=null;
+function box(parent,x,y,z,sx,sy,sz,material,selectable=false,meta=null){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);parent.add(o);if(selectable){o.userData=meta||{};pickables.push(o)}return o}
+function clear(){while(warehouse.children.length){const o=warehouse.children.pop();if(o.geometry)o.geometry.dispose()}pickables.length=0}
+function colorFor(r){return r>=.7?green:r>0?amber:red}
+function build(data){clear();const byRow={};data.polja.forEach(p=>(byRow[p.red]??=[]).push(p));
+data.redovi.forEach((row,ri)=>{const fields=(byRow[row.red]||[]).sort((a,b)=>a.polje-b.polje);const x=Number(row.x)||8+ri*3.2;const z=fields.length?fields.reduce((s,p)=>s+(Number(p.y)||25),0)/fields.length:25;
+const group=new THREE.Group();warehouse.add(group);
+for(let level=0;level<5;level++){box(group,x,level*1.55+.18,z,1.25,.12,Math.max(5,fields.length*1.45),orange); }
+for(const side of [-.55,.55])for(let f=0;f<Math.max(2,Math.ceil(fields.length/2));f++){const zz=z-(Math.max(2,Math.ceil(fields.length/2))*1.45)/2+f*1.45;box(group,x+side,3.35,zz,.12,6.8,.12,steel)}
+fields.forEach((p,fi)=>{const ratio=p.mesta? p.zauzeto/p.mesta:0;const material=colorFor(ratio);const zf=(Number(p.y)||z)-z;
+for(let level=0;level<5;level++){const filled=level<Math.round(ratio*5);const obj=box(group,x,level*1.55+.42,(Number(p.y)||z),filled?1.02:.72,.42,1.15,filled?pallet:material,true,{red:row.red,polje:p.polje,ratio:p.zauzeto+"/"+p.mesta});obj.userData.label=row.red+"-"+String(p.polje).padStart(2,"0");}
+});
+});
+const perimeter=mat(0x35465a);box(warehouse,30,.08,0,60,.16,.25,perimeter);box(warehouse,30,.08,50,60,.16,.25,perimeter);
+}
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+function focus(x,z){controls.target.set(x,2.5,z);camera.position.set(x+18,17,z+22)}
+function showDetails(row,field){const boxEl=document.querySelector("#details");boxEl.className="";if(!field){boxEl.innerHTML="<strong>Red "+row.red+"</strong><br>Ukupno mesta: "+row.mesta+"<br>Zauzeto: "+row.zauzeto+"<div class='bar'><i style='width:"+(100*row.zauzeto/Math.max(1,row.mesta))+"%'></i></div>";return}
+boxEl.innerHTML="<strong>Polje "+field.red+"-"+String(field.polje).padStart(2,"0")+"</strong><br>Zauzeto: "+field.zauzeto+" / "+field.mesta+"<div class='bar'><i style='width:"+(100*field.zauzeto/Math.max(1,field.mesta))+"%'></i></div><div id='slotInfo' class='empty'>Učitavanje paletnih mesta...</div>";
+fetch("/api/polje/"+encodeURIComponent(field.red)+"/"+field.polje).then(r=>r.json()).then(items=>{document.querySelector("#slotInfo").innerHTML=items.map(i=>"<div style='border-top:1px solid #26364c;padding:7px 0'><b>"+i.kod+"</b> · "+(i.naziv||"Prazno")+"<br><span style='color:#91a0b7'>"+(i.kolicina??"—")+" kom · nivo "+i.nivo+"</span></div>").join("")||"Nema detalja"}).catch(()=>document.querySelector("#slotInfo").textContent="Detalji nisu dostupni");
+}
+let snapshot=null;
+async function load(){try{const r=await fetch("/api/stanje",{cache:"no-store"});if(!r.ok)throw Error("API "+r.status);const d=await r.json();snapshot=d;build(d);const total=d.kpi.mesta,occupied=d.kpi.zauzeto;document.querySelector("#total").textContent=total.toLocaleString("sr-RS");document.querySelector("#occupied").textContent=occupied.toLocaleString("sr-RS");document.querySelector("#fill").textContent=Math.round(100*occupied/Math.max(1,total))+"%";document.querySelector("#rows").textContent=d.redovi.length;document.querySelector("#state").textContent="● Povezano · WMS podaci";}catch(e){document.querySelector("#state").textContent="● WMS server nije dostupan";document.querySelector("#state").style.color="#f16b78";}}
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables);if(!hit.length||!snapshot)return;const m=hit[0].object,redRow=snapshot.redovi.find(x=>x.red===m.userData.red),field=snapshot.polja.find(x=>x.red===m.userData.red&&x.polje===m.userData.polje);if(redRow){focus(Number(redRow.x)||30,field?Number(field.y)||25:25);showDetails(redRow,field)}});
+document.querySelector("#home").onclick=()=>{camera.position.set(75,55,85);controls.target.set(30,2,25)};document.querySelector("#top").onclick=()=>{camera.position.set(30,105,25);controls.target.set(30,0,25)};document.querySelector("#refresh").onclick=load;
+camera.position.set(75,55,85);load();setInterval(load,10000);
+})();
+</script>
+</body></html>
