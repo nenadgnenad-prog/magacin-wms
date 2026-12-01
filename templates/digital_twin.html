@@ -90,9 +90,11 @@ data.redovi.forEach(row=>{
      box(group,x+(pos===0?-.27:.27),h+.67,z,.43,.58,.88,cargo);
      box(group,x+(pos===0?-.27:.27),h+.98,z,.43,.06,.88,mat(0xe2d8c7));
     }else{
-     const marker=box(group,x+(pos===0?-.27:.27),h+.18,z,.42,.05,.82,colorFor(filled/Math.max(1,field.mesta)),true,{red:row.red,polje:field.polje,ratio:filled+"/"+field.mesta});
-     marker.userData.label=row.red+"-"+String(field.polje).padStart(2,"0");
+     box(group,x+(pos===0?-.27:.27),h+.18,z,.42,.05,.82,colorFor(filled/Math.max(1,field.mesta)),false);
     }
+    // Površina za izbor svake paletne pozicije, uključujući zauzete i prazne.
+    const hit=box(group,x+(pos===0?-.27:.27),h+.30,z,.50,.10,.94, new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),true,{red:row.red,polje:field.polje,ratio:filled+"/"+field.mesta});
+    hit.userData.label=row.red+"-"+String(field.polje).padStart(2,"0");
    }
   });
  }
