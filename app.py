@@ -187,6 +187,11 @@ def petlja_simulacije():
                 print("Greška u simulaciji:", e)
 
 
+@app.route("/digital-twin")
+def digital_twin():
+    return render_template("digital_twin.html")
+
+
 # ---------------------------------------------------------------- API
 @app.route("/")
 def pocetna():
