@@ -15,7 +15,8 @@ import baza
 
 app = Flask(__name__)
 brava = threading.Lock()
-simulacija = {"ukljucena": True}
+simulacija = {"ukljucena": os.getenv("MAGACIN_SIMULACIJA", "1").strip().lower() not in ("0", "false", "no", "off")}
+_simulacija_nit = None
 ciljevi = {}          # viljuskar_id -> (x, y) kuda trenutno vozi
 rnd = random.Random()
 
@@ -187,6 +188,19 @@ def petlja_simulacije():
                 print("Greška u simulaciji:", e)
 
 
+@app.get("/api/health")
+def health():
+    """Jednostavna provera dostupnosti aplikacije i baze."""
+    try:
+        k = db()
+        k.execute("SELECT 1").fetchone()
+        k.close()
+        return jsonify(ok=True, database="connected", simulation=simulacija["ukljucena"])
+    except Exception:
+        app.logger.exception("Health check failed")
+        return jsonify(ok=False, database="unavailable"), 503
+
+
 @app.route("/digital-twin")
 def digital_twin():
     return render_template("digital_twin.html")
@@ -253,8 +267,9 @@ def stanje():
 
 @app.route("/api/polje/<red>/<int:polje>")
 def polje(red, polje):
-    k = db()
-    lok = redovi(k, "SELECT l.kod, l.nivo, l.pozicija, p.sscc, p.kolicina, p.primljena, "
+    with brava:
+        k = db()
+        lok = redovi(k, "SELECT l.kod, l.nivo, l.pozicija, p.sscc, p.kolicina, p.primljena, "
                     "a.naziv, a.kupac FROM lokacija l LEFT JOIN paleta p ON p.id=l.paleta_id "
                     "LEFT JOIN artikal a ON a.id=p.artikal_id WHERE l.red=? AND l.polje=? "
                     "ORDER BY l.nivo DESC, l.pozicija", red, polje)
@@ -356,9 +371,18 @@ def api_reset():
     return jsonify(ok=True)
 
 
-if __name__ == "__main__":
+def pokreni_servise():
+    """Inicijalizuje bazu i pokreće jednu pozadinsku simulaciju po procesu."""
+    global _simulacija_nit
+    os.makedirs(os.path.dirname(baza.PUTANJA), exist_ok=True)
     if not os.path.exists(baza.PUTANJA):
         baza.napravi()
-    threading.Thread(target=petlja_simulacije, daemon=True).start()
-    print("Magacin WMS radi na http://localhost:5000")
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    if _simulacija_nit is None or not _simulacija_nit.is_alive():
+        _simulacija_nit = threading.Thread(target=petlja_simulacije, name="wms-simulation", daemon=True)
+        _simulacija_nit.start()
+
+
+if __name__ == "__main__":
+    pokreni_servise()
+    print("Magacin WMS radi na http://127.0.0.1:5000")
+    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=False)
