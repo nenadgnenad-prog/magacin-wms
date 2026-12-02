@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: smart-warehouse-wms
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: MAGACIN_DB_PATH
+        value: /var/data/magacin.db
+      - key: MAGACIN_SIMULACIJA
+        value: "0"
+    disk:
+      name: smart-warehouse-data
+      mountPath: /var/data
+      sizeGB: 1
