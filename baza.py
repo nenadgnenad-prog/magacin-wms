@@ -10,7 +10,7 @@ import random
 import sqlite3
 from datetime import datetime, timedelta
 
-PUTANJA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "magacin.db")
+PUTANJA = os.path.abspath(os.getenv("MAGACIN_DB_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "magacin.db")))
 
 # ---------------------------------------------------------------- raspored
 DUZINA, SIRINA = 60.0, 50.0
@@ -74,7 +74,9 @@ GRADOVI = ["BG", "NS", "NI", "KG", "SU", "ČA", "ŠA", "VA"]
 
 
 def konekcija():
-    k = sqlite3.connect(PUTANJA, check_same_thread=False)
+    k = sqlite3.connect(PUTANJA, check_same_thread=False, timeout=30)
+    k.execute("PRAGMA busy_timeout=30000")
+    k.execute("PRAGMA foreign_keys=ON")
     k.row_factory = sqlite3.Row
     return k
 
