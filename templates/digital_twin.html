@@ -135,7 +135,7 @@ function makeForklift(data,index){
  box(g,0,.82,-1.04,.95,.12,.12,steel);
  for(const x of [-.32,.32])box(g,x,.12,-1.63,.12,.12,1.2,steel);
  box(g,-.25,.62,.38,.15,.12,.2,dark);cyl(g,.1,1.02,.15,.055,.055,.18,dark,12).rotation.z=Math.PI/2;
- if(forkliftAsset){const model=forkliftAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=2.35/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model)}
+ if(forkliftAsset){g.children.forEach(child=>child.visible=false);const model=forkliftAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=2.35/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model)}
 g.position.set(Number(data.x)||8,0,Number(data.y)||8);g.rotation.y=Math.PI;g.userData={label:data.oznaka||"Viljuškar",id:data.id};world.add(g);vehicles.push({group:g,base:g.position.clone(),phase:index*2.1});return g;
 }
 function makeTruck(parent,x,z,index){
