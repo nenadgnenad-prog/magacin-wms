@@ -71,8 +71,9 @@ const fillLight=new THREE.DirectionalLight(0xb8d9ff,.65);fillLight.position.set(
 const mats={};
 function material(name,color,metal=0,rough=.7,extra={}){return mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,...extra}))}
 const concrete=material("concrete",0x8d969c,.08,.88),steel=material("steel",0x526170,.78,.36),upright=material("upright",0x244d70,.68,.37),orange=material("orange",0xe17d2d,.48,.4),beam=material("beam",0xd77c32,.52,.42),dark=material("dark",0x202b34,.45,.5),rubber=material("rubber",0x151a1f,.05,.94),wood=material("wood",0x9a7047,.04,.84),cardboard=material("cardboard",0xb99a70,.02,.86),carton2=material("carton2",0x9c805d,.02,.88),wrap=material("wrap",0xd9e3e8,.05,.24,{transparent:true,opacity:.24}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
-const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],clock=new THREE.Clock(),forkliftAsset=null,truckAsset=null;
+const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],clock=new THREE.Clock(),forkliftAsset=null,truckAsset=null,warehouseAsset=null;
 const gltfLoader=new THREE.GLTFLoader();
+gltfLoader.load("/static/models/magacin.glb",g=>{warehouseAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("magacin.glb nije pronađen; koristi se rezervna scena."));
 gltfLoader.load("/static/models/forklift.glb",g=>{forkliftAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("Nije dodat forklift.glb; koristi se detaljni proceduralni model."));
 gltfLoader.load("/static/models/truck.glb",g=>{truckAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("Nije dodat truck.glb; koristi se proceduralni model kamiona."));
 function box(parent,x,y,z,sx,sy,sz,mat,select=false,meta=null){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);if(select){o.userData=meta||{};pickables.push(o)}return o}
@@ -175,9 +176,10 @@ function buildArchitecture(){
  for(let x=8;x<58;x+=10)for(let z=8;z<48;z+=12){const l=new THREE.PointLight(0xffe7c4,1.1,20,2);l.position.set(x,10.5,z);world.add(l);box(world,x,10.9,z,1.5,.12,.45,white)}
 }
 function build(data){
- clearWorld();buildArchitecture();
+ clearWorld();
+ if(warehouseAsset){const model=warehouseAsset.clone(true);world.add(model);}else{buildArchitecture();}
  const byRow={};(data.polja||[]).forEach(p=>(byRow[p.red]??=[]).push(p));
- (data.redovi||[]).forEach(row=>{
+ if(!warehouseAsset)(data.redovi||[]).forEach(row=>{
   const fields=(byRow[row.red]||[]).sort((a,b)=>a.polje-b.polje);const x=Number(row.x)||30;
   const min=fields.length?Math.min(...fields.map(f=>Number(f.y)||25)):12,max=fields.length?Math.max(...fields.map(f=>Number(f.y)||25)):38;
   const bays=Math.max(1,Math.min(fields.length,Math.round((max-min)/2.7)+1));
