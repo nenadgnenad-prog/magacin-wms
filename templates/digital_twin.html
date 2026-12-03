@@ -55,6 +55,7 @@ button:hover,button.active{border-color:#69baf6;background:#1d3a55;color:white}
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (()=> {
 const canvas=document.querySelector("#view");
@@ -70,11 +71,11 @@ const fillLight=new THREE.DirectionalLight(0xb8d9ff,.65);fillLight.position.set(
 const mats={};
 function material(name,color,metal=0,rough=.7,extra={}){return mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,...extra}))}
 const concrete=material("concrete",0x8d969c,.08,.88),steel=material("steel",0x526170,.78,.36),upright=material("upright",0x244d70,.68,.37),orange=material("orange",0xe17d2d,.48,.4),beam=material("beam",0xd77c32,.52,.42),dark=material("dark",0x202b34,.45,.5),rubber=material("rubber",0x151a1f,.05,.94),wood=material("wood",0x9a7047,.04,.84),cardboard=material("cardboard",0xb99a70,.02,.86),carton2=material("carton2",0x9c805d,.02,.88),wrap=material("wrap",0xd9e3e8,.05,.24,{transparent:true,opacity:.24}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
-const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],clock=new THREE.Clock();
+const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],clock=new THREE.Clock(),forkliftAsset=null,truckAsset=null;\nconst gltfLoader=new THREE.GLTFLoader();\ngltfLoader.load("/static/models/forklift.glb",g=>{forkliftAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("Nije dodat forklift.glb; koristi se detaljni proceduralni model."));\ngltfLoader.load("/static/models/truck.glb",g=>{truckAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("Nije dodat truck.glb; koristi se proceduralni model kamiona."));
 function box(parent,x,y,z,sx,sy,sz,mat,select=false,meta=null){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);if(select){o.userData=meta||{};pickables.push(o)}return o}
 function cyl(parent,x,y,z,r1,r2,h,mat,segments=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function beamBetween(parent,a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a),m=cyl(parent,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,r,d.length(),mat,8);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
-function clearWorld(){while(world.children.length){const o=world.children.pop();o.traverse?.(n=>{n.geometry?.dispose()})}pickables.length=0;vehicles=[]}
+function clearWorld(){while(world.children.length){const o=world.children[0];world.remove(o);o.traverse?.(n=>{n.geometry?.dispose()})}pickables.length=0;vehicles=[]}
 function makePallet(parent,x,y,z,scale=1){
  const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
  box(g,0,.08,0,1.18,.13,1.02,wood);
@@ -131,10 +132,10 @@ function makeForklift(data,index){
  box(g,0,.82,-1.04,.95,.12,.12,steel);
  for(const x of [-.32,.32])box(g,x,.12,-1.63,.12,.12,1.2,steel);
  box(g,-.25,.62,.38,.15,.12,.2,dark);cyl(g,.1,1.02,.15,.055,.055,.18,dark,12).rotation.z=Math.PI/2;
- g.position.set(Number(data.x)||8,0,Number(data.y)||8);g.rotation.y=Math.PI;g.userData={label:data.oznaka||"Viljuškar",id:data.id};world.add(g);vehicles.push({group:g,base:g.position.clone(),phase:index*2.1});return g;
+ if(forkliftAsset){const model=forkliftAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=2.35/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model)}\ng.position.set(Number(data.x)||8,0,Number(data.y)||8);g.rotation.y=Math.PI;g.userData={label:data.oznaka||"Viljuškar",id:data.id};world.add(g);vehicles.push({group:g,base:g.position.clone(),phase:index*2.1});return g;
 }
 function makeTruck(parent,x,z,index){
- const g=new THREE.Group();const trailer=material("trailer"+index,0xdce2e5,.28,.48),cab=material("cab"+index,index%2?0x234f75:0x9a3434,.35,.38);
+ const g=new THREE.Group();if(truckAsset){const model=truckAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=7.5/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model);g.position.set(x,0,z);parent.add(g);return g}const trailer=material("trailer"+index,0xdce2e5,.28,.48),cab=material("cab"+index,index%2?0x234f75:0x9a3434,.35,.38);
  box(g,0,1.65,1.1,2.65,3.1,7.4,trailer);box(g,0,1.6,-3.55,2.55,2.8,2.0,cab);
  box(g,0,2.22,-2.48,2.15,.92,.08,glass);box(g,0,.32,-2.6,2.2,.24,.3,dark);
  for(const side of [-1,1])for(const zz of [-3.5,-2.5,.5,2.9]){
@@ -167,7 +168,7 @@ function buildArchitecture(){
  box(world,5,1.8,44,9,3.6,8,material("office",0x34495a,.3,.6));box(world,5,1.9,39.95,8.5,2.5,.08,glass);
  for(let x=9;x<56;x+=10)box(world,x,.5,10,.18,1,.18,orange);
  // overhead industrial lights
- for(let x=8;x<58;x+=10)for(let z=8;z<48;z+=12){const l=new THREE.PointLight(0xffe7c4,1.1,20,2);l.position.set(x,10.5,z);scene.add(l);box(world,x,10.9,z,1.5,.12,.45,white)}
+ for(let x=8;x<58;x+=10)for(let z=8;z<48;z+=12){const l=new THREE.PointLight(0xffe7c4,1.1,20,2);l.position.set(x,10.5,z);world.add(l);box(world,x,10.9,z,1.5,.12,.45,white)}
 }
 function build(data){
  clearWorld();buildArchitecture();
