@@ -62,15 +62,15 @@ const canvas=document.querySelector("#view");
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa8b4);scene.fog=new THREE.Fog(0x9aa8b4,95,175);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111e);scene.fog=new THREE.Fog(0x07111e,125,230);
 const camera=new THREE.PerspectiveCamera(42,1,.1,260);
-const controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(30,4,25);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=12;controls.maxDistance=125;
-scene.add(new THREE.HemisphereLight(0xe9f3ff,0x53606b,1.35));
-const sun=new THREE.DirectionalLight(0xfff3dc,2.3);sun.position.set(-32,65,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-.00025;scene.add(sun);
-const fillLight=new THREE.DirectionalLight(0xb8d9ff,.65);fillLight.position.set(55,28,-25);scene.add(fillLight);
+const controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(30,4,27);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=12;controls.maxDistance=150;
+scene.add(new THREE.HemisphereLight(0x9db9d8,0x111923,.72));
+const sun=new THREE.DirectionalLight(0x9bbbe0,1.15);sun.position.set(-32,65,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-.00025;scene.add(sun);
+const fillLight=new THREE.DirectionalLight(0x729bc5,.42);fillLight.position.set(55,28,-25);scene.add(fillLight);
 const mats={};
 function material(name,color,metal=0,rough=.7,extra={}){return mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,...extra}))}
-const concrete=material("concrete",0x8d969c,.08,.88),steel=material("steel",0x526170,.78,.36),upright=material("upright",0x244d70,.68,.37),orange=material("orange",0xe17d2d,.48,.4),beam=material("beam",0xd77c32,.52,.42),dark=material("dark",0x202b34,.45,.5),rubber=material("rubber",0x151a1f,.05,.94),wood=material("wood",0x9a7047,.04,.84),cardboard=material("cardboard",0xb99a70,.02,.86),carton2=material("carton2",0x9c805d,.02,.88),wrap=material("wrap",0xd9e3e8,.05,.24,{transparent:true,opacity:.24}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
+const concrete=material("concrete",0x343d47,.16,.9),steel=material("steel",0x526170,.78,.36),upright=material("upright",0x244d70,.68,.37),orange=material("orange",0xe17d2d,.48,.4),beam=material("beam",0xd77c32,.52,.42),dark=material("dark",0x202b34,.45,.5),rubber=material("rubber",0x151a1f,.05,.94),wood=material("wood",0x9a7047,.04,.84),cardboard=material("cardboard",0xb99a70,.02,.86),carton2=material("carton2",0x9c805d,.02,.88),wrap=material("wrap",0xd9e3e8,.05,.24,{transparent:true,opacity:.24}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
 const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],clock=new THREE.Clock(),forkliftAsset=null,truckAsset=null,warehouseAsset=null;
 const gltfLoader=new THREE.GLTFLoader();
 gltfLoader.load("/static/models/magacin.glb",g=>{warehouseAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("magacin.glb nije pronađen; koristi se rezervna scena."));
@@ -151,11 +151,11 @@ function makeTruck(parent,x,z,index){
 }
 function buildArchitecture(){
  // massive concrete slab and safety markings
- box(world,30,-.42,25,68,.7,58,concrete);
+ box(world,30,-.92,25,130,.55,120,material("asphalt",0x171f29,.08,.96));box(world,30,-.42,25,68,.7,58,concrete);
  const groundLine=material("groundline",0xe6c25d,.05,.8);
  for(let x=2;x<64;x+=4){box(world,x,-.055,8,.08,.018,43,groundLine);box(world,x,-.055,42,.08,.018,10,groundLine)}
  // outer walls and insulated cladding
- const wall=material("wall",0xc4cdd3,.18,.7),roof=material("roof",0x657989,.45,.55);
+ const wall=material("wall",0x596875,.28,.72),roof=material("roof",0x273747,.55,.58);
  box(world,30,6,51,64,12,.45,wall);box(world,-1,6,25,.45,12,52,wall);box(world,61,6,25,.45,12,52,wall);
  for(let x=0;x<=60;x+=2.2)box(world,x,6,50.72,.035,11.2,.025,material("cladding",0x8b9aa4,.22,.6));
  // roof rafters, trusses and skylight strips
@@ -173,7 +173,7 @@ function buildArchitecture(){
  box(world,5,1.8,44,9,3.6,8,material("office",0x34495a,.3,.6));box(world,5,1.9,39.95,8.5,2.5,.08,glass);
  for(let x=9;x<56;x+=10)box(world,x,.5,10,.18,1,.18,orange);
  // overhead industrial lights
- for(let x=8;x<58;x+=10)for(let z=8;z<48;z+=12){const l=new THREE.PointLight(0xffe7c4,1.1,20,2);l.position.set(x,10.5,z);world.add(l);box(world,x,10.9,z,1.5,.12,.45,white)}
+ for(let x=8;x<58;x+=10)for(let z=8;z<48;z+=12){const l=new THREE.PointLight(0xffd7a0,2.4,24,1.7);l.position.set(x,10.5,z);world.add(l);const fixture=box(world,x,10.9,z,1.8,.14,.55,material("lightfixture",0xffe5bd,.08,.25,{emissive:0xffb45b,emissiveIntensity:1.5}));}
 }
 function build(data){
  clearWorld();
@@ -189,11 +189,23 @@ function build(data){
  });
  (data.viljuskari||[]).forEach((v,i)=>makeForklift(v,i));
  (data.rampe||[]).filter(r=>r.kamion_id).forEach((r,i)=>makeTruck(world,Number(r.x)||8+i*9,57,i));
+ // noćni logistički plato: prilazni putevi, parking, stubovi rasvete i sigurnosne oznake
+ const asphaltLine=material("yardline",0xe9c66d,.04,.78),yardEdge=material("yardedge",0x53616d,.12,.82);
+ for(let z=62;z<92;z+=8){box(world,30,-.60,z,112,.035,.12,yardEdge)}
+ for(let x=-22;x<84;x+=8){box(world,x,-.60,75,.12,.035,30,asphaltLine)}
+ for(let x=5;x<60;x+=10){
+  const pole=box(world,x,-.02,69,.22,8,.22,steel);pole.position.y=3.9;
+  const arm=box(world,x+.65,7.75,69,1.5,.12,.16,steel);
+  const lamp=box(world,x+1.25,7.68,69,.55,.12,.42,material("yardlamp",0xffe2b1,.05,.25,{emissive:0xffc477,emissiveIntensity:2}));
+  const glow=new THREE.PointLight(0xffc987,1.3,23,2);glow.position.set(x+1.1,7.2,69);world.add(glow);
+ }
+ // linije za kamionske manevre i parking zone
+ for(let x=3;x<61;x+=10){box(world,x,-.58,63,.10,.025,10,asphaltLine);box(world,x+4,-.58,63,.10,.025,10,asphaltLine)}
  // floor dock bumpers and approach lanes
  for(let x=5;x<60;x+=10){box(world,x,0,53,.45,.6,.45,dark);box(world,x-2.3,.02,55,.1,.04,3,lineMat);box(world,x+2.3,.02,55,.1,.04,3,lineMat)}
 }
 function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
-function setView(mode){if(mode==="top"){camera.position.set(30,105,25);controls.target.set(30,0,25)}else if(mode==="front"){camera.position.set(30,9,82);controls.target.set(30,4,25)}else{camera.position.set(78,58,82);controls.target.set(30,4,25)}}
+function setView(mode){if(mode==="top"){camera.position.set(30,105,25);controls.target.set(30,0,25)}else if(mode==="front"){camera.position.set(30,9,82);controls.target.set(30,4,25)}else{camera.position.set(88,67,91);controls.target.set(30,4,27)}}
 document.querySelector("#home").onclick=()=>setView("home");document.querySelector("#top").onclick=()=>setView("top");document.querySelector("#front").onclick=()=>setView("front");
 function showDetails(meta){const el=document.querySelector("#details");el.innerHTML="<b style='color:#edf5fc;font-size:14px'>Lokacija "+meta.red+"-"+String(meta.polje).padStart(2,"0")+"</b><br>Nivo regala: "+meta.nivo+"<br>Zauzetost polja: "+meta.ratio+"<div class='bar'><i style='width:"+Math.min(100,100*(Number(meta.ratio.split("/")[0])||0)/Math.max(1,Number(meta.ratio.split("/")[1])||1))+"%'></i></div><div id='slotInfo' class='muted'>Učitavanje detalja paleta...</div>";
  fetch("/api/polje/"+encodeURIComponent(meta.red)+"/"+meta.polje).then(r=>r.json()).then(items=>{const target=document.querySelector("#slotInfo");if(!target)return;target.innerHTML=items.map(i=>"<div style='border-top:1px solid #26384c;padding:7px 0'><b style='color:#e5eef8'>"+(i.sscc||i.kod||"Lokacija")+"</b><br>"+(i.naziv||"Slobodno paletno mesto")+" · "+(i.kolicina??"—")+" kom<br><span class='muted'>"+i.kod+" · nivo "+i.nivo+"</span></div>").join("")||"Nema evidentiranih paleta."}).catch(()=>{const t=document.querySelector("#slotInfo");if(t)t.textContent="Detalji trenutno nisu dostupni."});
