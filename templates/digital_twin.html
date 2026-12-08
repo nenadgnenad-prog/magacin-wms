@@ -97,13 +97,13 @@ function makeCargo(parent,x,y,z,seed=0){
 }
 function makeRackBay(parent,x,z,fields,rowName){
  const rack=new THREE.Group();rack.position.set(x,0,z);parent.add(rack);
- const bayW=2.55,depth=2.25,levels=4;
+ const bayW=2.55,depth=2.25,levels=5;
  for(const dx of [-bayW/2,bayW/2])for(const dz of [-depth/2,depth/2]){
   box(rack,dx,4,dz,.10,8,.12,upright);box(rack,dx,.16,dz,.28,.28,.34,dark);
   for(let y=.5;y<7.7;y+=1.45)box(rack,dx+(dx<0?.12:-.12),y,dz,.18,.07,.16,orange);
  }
  for(let level=0;level<levels;level++){
-  const y=1.05+level*1.65;
+  const y=.82+level*1.48;
   box(rack,0,y,-depth/2,bayW,.12,.12,beam);box(rack,0,y,depth/2,bayW,.12,.12,beam);
   box(rack,0,y-.1,0,bayW,.08,depth,steel);
   const f=fields[level]||fields[0]||{zauzeto:0,mesta:2,polje:1};
