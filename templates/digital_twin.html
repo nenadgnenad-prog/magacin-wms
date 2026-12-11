@@ -70,7 +70,7 @@ const sun=new THREE.DirectionalLight(0x9bbbe0,.62);sun.position.set(-32,65,25);s
 const fillLight=new THREE.DirectionalLight(0x729bc5,.14);fillLight.position.set(55,28,-25);scene.add(fillLight);
 const mats={};
 function material(name,color,metal=0,rough=.7,extra={}){return mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,...extra}))}
-const concrete=material("concrete",0x202a34,.12,.96),steel=material("steel",0x263b4e,.68,.46),upright=material("upright",0x075080,.58,.42),orange=material("orange",0xff8b24,.38,.48),beam=material("beam",0xf08a25,.42,.5),dark=material("dark",0x17232d,.42,.56),rubber=material("rubber",0x11161b,.04,.96),wood=material("wood",0x80552f,.03,.88),cardboard=material("cardboard",0xa77a45,.02,.9),carton2=material("carton2",0x80613f,.02,.92),wrap=material("wrap",0xcbd8df,.03,.3,{transparent:true,opacity:.13}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
+const concrete=material("concrete",0x303b45,.12,.94),steel=material("steel",0x263b4e,.68,.46),upright=material("upright",0x075080,.58,.42),orange=material("orange",0xff8b24,.38,.48),beam=material("beam",0xf08a25,.42,.5),dark=material("dark",0x17232d,.42,.56),rubber=material("rubber",0x11161b,.04,.96),wood=material("wood",0x80552f,.03,.88),cardboard=material("cardboard",0xa77a45,.02,.9),carton2=material("carton2",0x80613f,.02,.92),wrap=material("wrap",0xcbd8df,.03,.3,{transparent:true,opacity:.13}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
 const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],previousVehiclePositions=new Map(),clock=new THREE.Clock(),forkliftAsset=null,truckAsset=null,warehouseAsset=null;
 const gltfLoader=new THREE.GLTFLoader();
 gltfLoader.load("/static/models/magacin.glb",g=>{warehouseAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("magacin.glb nije pronađen; koristi se rezervna scena."));
@@ -122,15 +122,15 @@ function makeRackBay(parent,x,z,fields,rowName){
 }
 function makeForklift(data,index){
  const g=new THREE.Group();g.name="forklift-"+index;const body=yellow,frame=dark;
- box(g,0,.65,0,1.18,.65,1.55,body);box(g,0,.35,.48,1.1,.35,.52,frame);
- box(g,0,1.45,.05,.9,.12,1.2,frame);
+ box(g,0,.65,0,1.28,.72,1.62,body);box(g,0,.35,.48,1.18,.38,.58,frame);box(g,0,.52,-.68,1.08,.52,.42,body);
+ box(g,0,1.45,.05,.96,.14,1.28,frame);box(g,0,1.02,.12,.58,.16,.48,dark);box(g,0,1.34,.35,.58,.62,.12,dark);
  for(const x of [-.44,.44])for(const z of [-.48,.5]){
   const w=cyl(g,x,.31,z,.29,.29,.19,rubber,20);w.rotation.z=Math.PI/2;
   cyl(g,x*1.02,.31,z,.13,.13,.195,steel,16).rotation.z=Math.PI/2;
  }
  // kabina i zaštitni krov
  for(const x of [-.39,.39]){box(g,x,1.35,-.38,.07,1.65,.08,frame);box(g,x,1.35,.47,.07,1.65,.08,frame)}
- box(g,0,2.13,.02,1.0,.12,1.15,frame);box(g,0,1.38,-.38,.68,.95,.035,glass);
+ box(g,0,2.13,.02,1.08,.14,1.25,frame);box(g,0,1.38,-.38,.72,.95,.035,glass);box(g,0,1.82,.02,.20,.18,.20,material("driverhead",0xc58b61,.02,.72));box(g,0,1.43,.02,.30,.55,.30,material("driveruniform",0x263b55,.12,.7));cyl(g,0,2.27,.48,.12,.12,.12,material("beacon",0xffb52e,.08,.25,{emissive:0xff9a18,emissiveIntensity:1.1}),12);
  box(g,0,.98,-.66,.72,.08,.14,dark);
  // stubovi viljuški i nosač
  for(const x of [-.42,.42])box(g,x,1.32,-1.02,.09,2.55,.12,steel);
@@ -141,9 +141,9 @@ function makeForklift(data,index){
 const tx=Number(data.x)||8,tz=Number(data.y)||8,previous=previousVehiclePositions.get(data.id);g.position.copy(previous||new THREE.Vector3(tx,0,tz));g.rotation.y=Math.PI;g.userData={label:data.oznaka||"Viljuškar",id:data.id};world.add(g);vehicles.push({group:g,target:new THREE.Vector3(tx,0,tz),id:data.id});previousVehiclePositions.delete(data.id);return g;
 }
 function makeTruck(parent,x,z,index){
- const g=new THREE.Group();if(truckAsset){const model=truckAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=7.5/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model);g.position.set(x,0,z);parent.add(g);return g}const trailer=material("trailer"+index,0xdce2e5,.28,.48),cab=material("cab"+index,index%2?0x234f75:0x9a3434,.35,.38);
+ const g=new THREE.Group();if(truckAsset){const model=truckAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=7.5/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model);g.position.set(x,0,z);parent.add(g);return g}const trailer=material("trailer"+index,0x657b8d,.34,.5),cab=material("cab"+index,index%2?0x17618b:0xe17b2b,.35,.38);
  box(g,0,1.65,1.1,2.65,3.1,7.4,trailer);box(g,0,1.6,-3.55,2.55,2.8,2.0,cab);
- box(g,0,2.22,-2.48,2.15,.92,.08,glass);box(g,0,.32,-2.6,2.2,.24,.3,dark);
+ box(g,0,2.22,-2.48,2.15,.92,.08,glass);box(g,0,.32,-2.6,2.2,.24,.3,dark);box(g,0,2.95,1.1,2.68,.10,orange);box(g,-1.34,1.55,1.1,.06,2.5,white);box(g,1.34,1.55,1.1,.06,2.5,white);for(const side of [-1,1])box(g,side*1.05,.85,-4.58,.28,.32,.08,material("headlamp"+index,0xffe2a0,.02,.25,{emissive:0xffd078,emissiveIntensity:.8}));
  for(const side of [-1,1])for(const zz of [-3.5,-2.5,.5,2.9]){
   const w=cyl(g,side*1.34,.55,zz,.43,.43,.22,rubber,20);w.rotation.z=Math.PI/2;
   cyl(g,side*1.35,.55,zz,.21,.21,.225,steel,16).rotation.z=Math.PI/2;
@@ -156,9 +156,9 @@ function buildArchitecture(){
  const groundLine=material("groundline",0xe6c25d,.05,.8);
  for(let x=2;x<64;x+=4){box(world,x,-.055,8,.08,.018,43,groundLine);box(world,x,-.055,42,.08,.018,10,groundLine)}
  // outer walls and insulated cladding
- const wall=material("wall",0x3c4b58,.22,.78),roof=material("roof",0x202d39,.48,.64);
+ const wall=material("wall",0x34424f,.22,.82),roof=material("roof",0x172431,.48,.68);
  box(world,30,6,51,64,12,.45,wall);box(world,-1,6,25,.45,12,52,wall);box(world,61,6,25,.45,12,52,wall);
- for(let x=0;x<=60;x+=2.2)box(world,x,6,50.72,.035,11.2,.025,material("cladding",0x8b9aa4,.22,.6));
+ for(let x=0;x<=60;x+=2.2)box(world,x,6,50.72,.055,11.2,.04,material("cladding",0x60717e,.28,.62));
  // roof rafters, trusses and skylight strips
  for(let z=0;z<=50;z+=8){
   beamBetween(world,new THREE.Vector3(0,11.8,z),new THREE.Vector3(30,14,z),.12,steel);
@@ -172,7 +172,7 @@ function buildArchitecture(){
  for(let i=0;i<6;i++){const x=5+i*10;box(world,x,3.1,50.68,3.5,5.8,.18,dark);box(world,x,3.1,50.56,2.85,5.15,.05,material("door",0x697d8c,.28,.62));for(let yy=.8;yy<5.5;yy+=.45)box(world,x,yy,50.49,2.9,.035,.03,steel);box(world,x,6.2,50.3,4.2,.25,.3,orange)}
  // office and safety columns
  box(world,5,1.8,44,9,3.6,8,material("office",0x34495a,.3,.6));box(world,5,1.9,39.95,8.5,2.5,.08,glass);
- for(let x=9;x<56;x+=10)box(world,x,.5,10,.18,1,.18,orange);
+ for(let x=9;x<56;x+=10){box(world,x,.5,10,.18,1,.18,orange);box(world,x,1.05,10,1.25,.12,.18,orange); }
  // overhead industrial lights
  for(let x=8;x<58;x+=10)for(let z=8;z<48;z+=12){const l=new THREE.PointLight(0xffd7a0,1.15,21,1.7);l.position.set(x,10.5,z);world.add(l);const fixture=box(world,x,10.9,z,1.8,.14,.55,material("lightfixture",0xffe5bd,.08,.25,{emissive:0xffb45b,emissiveIntensity:1.5}));}
 }
