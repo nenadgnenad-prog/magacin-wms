@@ -61,16 +61,16 @@ button:hover,button.active{border-color:#69baf6;background:#1d3a55;color:white}
 const canvas=document.querySelector("#view");
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111e);scene.fog=new THREE.Fog(0x07111e,125,230);
 const camera=new THREE.PerspectiveCamera(42,1,.1,260);
 const controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(30,4,27);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=12;controls.maxDistance=150;
-scene.add(new THREE.HemisphereLight(0x9db9d8,0x111923,.48));
-const sun=new THREE.DirectionalLight(0x9bbbe0,.82);sun.position.set(-32,65,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-.00025;scene.add(sun);
-const fillLight=new THREE.DirectionalLight(0x729bc5,.22);fillLight.position.set(55,28,-25);scene.add(fillLight);
+scene.add(new THREE.HemisphereLight(0x9db9d8,0x111923,.30));
+const sun=new THREE.DirectionalLight(0x9bbbe0,.62);sun.position.set(-32,65,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-.00025;scene.add(sun);
+const fillLight=new THREE.DirectionalLight(0x729bc5,.14);fillLight.position.set(55,28,-25);scene.add(fillLight);
 const mats={};
 function material(name,color,metal=0,rough=.7,extra={}){return mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,...extra}))}
-const concrete=material("concrete",0x28333e,.12,.94),steel=material("steel",0x354656,.72,.42),upright=material("upright",0x17466b,.62,.4),orange=material("orange",0xf08a28,.42,.46),beam=material("beam",0xe58a32,.46,.48),dark=material("dark",0x17232d,.42,.56),rubber=material("rubber",0x11161b,.04,.96),wood=material("wood",0x80552f,.03,.88),cardboard=material("cardboard",0xa77a45,.02,.9),carton2=material("carton2",0x80613f,.02,.92),wrap=material("wrap",0xcbd8df,.03,.3,{transparent:true,opacity:.13}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
+const concrete=material("concrete",0x202a34,.12,.96),steel=material("steel",0x263b4e,.68,.46),upright=material("upright",0x075080,.58,.42),orange=material("orange",0xff8b24,.38,.48),beam=material("beam",0xf08a25,.42,.5),dark=material("dark",0x17232d,.42,.56),rubber=material("rubber",0x11161b,.04,.96),wood=material("wood",0x80552f,.03,.88),cardboard=material("cardboard",0xa77a45,.02,.9),carton2=material("carton2",0x80613f,.02,.92),wrap=material("wrap",0xcbd8df,.03,.3,{transparent:true,opacity:.13}),yellow=material("yellow",0xe7a92e,.34,.42),glass=material("glass",0x5b91aa,.3,.22,{transparent:true,opacity:.72}),white=material("white",0xe4e8e9,.12,.48),lineMat=material("line",0xe6bd54,.1,.72),green=material("green",0x3ecb9b,.12,.56),amber=material("amber",0xe8ad55,.12,.56),empty=material("empty",0x71849a,.12,.68);
 const world=new THREE.Group();scene.add(world);const pickables=[];let snapshot=null,vehicles=[],previousVehiclePositions=new Map(),clock=new THREE.Clock(),forkliftAsset=null,truckAsset=null,warehouseAsset=null;
 const gltfLoader=new THREE.GLTFLoader();
 gltfLoader.load("/static/models/magacin.glb",g=>{warehouseAsset=g.scene;if(snapshot)load()},undefined,()=>console.info("magacin.glb nije pronađen; koristi se rezervna scena."));
@@ -99,12 +99,12 @@ function makeRackBay(parent,x,z,fields,rowName){
  const rack=new THREE.Group();rack.position.set(x,0,z);parent.add(rack);
  const bayW=2.55,depth=2.25,levels=5;
  for(const dx of [-bayW/2,bayW/2])for(const dz of [-depth/2,depth/2]){
-  box(rack,dx,4,dz,.16,8,.18,upright);box(rack,dx,.16,dz,.34,.32,.40,dark);
+  box(rack,dx,4,dz,.22,8,.24,upright);box(rack,dx,.16,dz,.34,.32,.40,dark);
   for(let y=.5;y<7.7;y+=1.45)box(rack,dx+(dx<0?.15:-.15),y,dz,.24,.10,.20,orange);
  }
  for(let level=0;level<levels;level++){
   const y=.82+level*1.48;
-  box(rack,0,y,-depth/2,bayW,.18,.18,beam);box(rack,0,y,depth/2,bayW,.18,.18,beam);
+  box(rack,0,y,-depth/2,bayW,.24,.22,beam);box(rack,0,y,depth/2,bayW,.24,.22,beam);
   box(rack,0,y-.1,0,bayW,.08,depth,steel);
   const f=fields[0]||{zauzeto:0,mesta:10,polje:1};
   const total=Math.max(1,Number(f.mesta)||10),occupied=Math.min(total,Math.max(0,Number(f.zauzeto)||0));
@@ -117,7 +117,7 @@ function makeRackBay(parent,x,z,fields,rowName){
    hit.userData.label=rowName+"-"+String(f.polje||1).padStart(2,"0")+" / N"+(level+1)+" / P"+(pos+1);
   }
  }
- for(const zz of [-.8,.8])for(let yy=1.8;yy<7.7;yy+=1.6)beamBetween(rack,new THREE.Vector3(-1.25,yy,zz),new THREE.Vector3(1.25,yy+1.25,zz),.035,steel);
+ for(const zz of [-.8,.8])for(let yy=1.8;yy<7.7;yy+=1.6)beamBetween(rack,new THREE.Vector3(-1.25,yy,zz),new THREE.Vector3(1.25,yy+1.25,zz),.065,steel);
  return rack;
 }
 function makeForklift(data,index){
@@ -206,7 +206,7 @@ function build(data){
  for(let x=5;x<60;x+=10){box(world,x,0,53,.45,.6,.45,dark);box(world,x-2.3,.02,55,.1,.04,3,lineMat);box(world,x+2.3,.02,55,.1,.04,3,lineMat)}
 }
 function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
-function setView(mode){if(mode==="top"){camera.position.set(30,105,25);controls.target.set(30,0,25)}else if(mode==="front"){camera.position.set(30,9,82);controls.target.set(30,4,25)}else{camera.position.set(69,46,69);controls.target.set(30,4,27)}}
+function setView(mode){if(mode==="top"){camera.position.set(30,105,25);controls.target.set(30,0,25)}else if(mode==="front"){camera.position.set(30,9,82);controls.target.set(30,4,25)}else{camera.position.set(59,39,59);controls.target.set(30,4,27)}}
 document.querySelector("#home").onclick=()=>setView("home");document.querySelector("#top").onclick=()=>setView("top");document.querySelector("#front").onclick=()=>setView("front");
 function showDetails(meta){const el=document.querySelector("#details");el.innerHTML="<b style='color:#edf5fc;font-size:14px'>Lokacija "+meta.red+"-"+String(meta.polje).padStart(2,"0")+"</b><br>Nivo regala: "+meta.nivo+"<br>Zauzetost polja: "+meta.ratio+"<div class='bar'><i style='width:"+Math.min(100,100*(Number(meta.ratio.split("/")[0])||0)/Math.max(1,Number(meta.ratio.split("/")[1])||1))+"%'></i></div><div id='slotInfo' class='muted'>Učitavanje detalja paleta...</div>";
  fetch("/api/polje/"+encodeURIComponent(meta.red)+"/"+meta.polje).then(r=>r.json()).then(items=>{const target=document.querySelector("#slotInfo");if(!target)return;target.innerHTML=items.map(i=>"<div style='border-top:1px solid #26384c;padding:7px 0'><b style='color:#e5eef8'>"+(i.sscc||i.kod||"Lokacija")+"</b><br>"+(i.naziv||"Slobodno paletno mesto")+" · "+(i.kolicina??"—")+" kom<br><span class='muted'>"+i.kod+" · nivo "+i.nivo+"</span></div>").join("")||"Nema evidentiranih paleta."}).catch(()=>{const t=document.querySelector("#slotInfo");if(t)t.textContent="Detalji trenutno nisu dostupni."});
