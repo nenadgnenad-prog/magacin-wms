@@ -60,13 +60,13 @@ button:hover,button.active{border-color:#69baf6;background:#1d3a55;color:white}
 (()=> {
 const canvas=document.querySelector("#view");
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111e);scene.fog=new THREE.Fog(0x07111e,125,230);
 const camera=new THREE.PerspectiveCamera(42,1,.1,260);
 const controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(30,4,27);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=12;controls.maxDistance=150;
 scene.add(new THREE.HemisphereLight(0x9db9d8,0x111923,.72));
-const sun=new THREE.DirectionalLight(0x9bbbe0,1.15);sun.position.set(-32,65,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0x9bbbe0,1.15);sun.position.set(-32,65,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-.00025;scene.add(sun);
 const fillLight=new THREE.DirectionalLight(0x729bc5,.42);fillLight.position.set(55,28,-25);scene.add(fillLight);
 const mats={};
 function material(name,color,metal=0,rough=.7,extra={}){return mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,...extra}))}
@@ -106,14 +106,15 @@ function makeRackBay(parent,x,z,fields,rowName){
   const y=.82+level*1.48;
   box(rack,0,y,-depth/2,bayW,.12,.12,beam);box(rack,0,y,depth/2,bayW,.12,.12,beam);
   box(rack,0,y-.1,0,bayW,.08,depth,steel);
-  const f=fields[level]||fields[0]||{zauzeto:0,mesta:2,polje:1};
-  const occupied=Math.min(2,Math.max(0,Math.round((Number(f.zauzeto)||0)/Math.max(1,Number(f.mesta)||2)*2)));
+  const f=fields[0]||{zauzeto:0,mesta:10,polje:1};
+  const total=Math.max(1,Number(f.mesta)||10),occupied=Math.min(total,Math.max(0,Number(f.zauzeto)||0));
   for(let pos=0;pos<2;pos++){
-   const px=pos===0?-.64:.64,meta={red:rowName,polje:f.polje||1,nivo:level+1,ratio:(f.zauzeto||0)+"/"+(f.mesta||0)};
-   if(pos<occupied)makeCargo(rack,px,y+.1,0,(level+pos+String(rowName).charCodeAt(0))%5);
+   const px=pos===0?-.64:.64,slotIndex=level*2+pos;
+   const meta={red:rowName,polje:f.polje||1,nivo:level+1,ratio:occupied+"/"+total};
+   if(slotIndex<occupied)makeCargo(rack,px,y+.1,0,(slotIndex+String(rowName).charCodeAt(0))%5);
    else box(rack,px,y+.12,0,1.12,.04,1.72,empty);
    const hit=box(rack,px,y+.25,0,1.15,.08,1.78,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),true,meta);
-   hit.userData.label=rowName+"-"+String(f.polje||1).padStart(2,"0")+" / N"+(level+1);
+   hit.userData.label=rowName+"-"+String(f.polje||1).padStart(2,"0")+" / N"+(level+1)+" / P"+(pos+1);
   }
  }
  for(const zz of [-.8,.8])for(let yy=1.8;yy<7.7;yy+=1.6)beamBetween(rack,new THREE.Vector3(-1.25,yy,zz),new THREE.Vector3(1.25,yy+1.25,zz),.035,steel);
@@ -137,7 +138,7 @@ function makeForklift(data,index){
  for(const x of [-.32,.32])box(g,x,.12,-1.63,.12,.12,1.2,steel);
  box(g,-.25,.62,.38,.15,.12,.2,dark);cyl(g,.1,1.02,.15,.055,.055,.18,dark,12).rotation.z=Math.PI/2;
  if(forkliftAsset){g.children.forEach(child=>child.visible=false);const model=forkliftAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=2.35/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model)}
-g.position.set(Number(data.x)||8,0,Number(data.y)||8);g.rotation.y=Math.PI;g.userData={label:data.oznaka||"Viljuškar",id:data.id};world.add(g);vehicles.push({group:g,base:g.position.clone(),phase:index*2.1});return g;
+g.position.set(Number(data.x)||8,0,Number(data.y)||8);g.rotation.y=Math.PI;g.userData={label:data.oznaka||"Viljuškar",id:data.id};world.add(g);vehicles.push({group:g,target:g.position.clone()});return g;
 }
 function makeTruck(parent,x,z,index){
  const g=new THREE.Group();if(truckAsset){const model=truckAsset.clone(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());const scale=7.5/Math.max(size.x,size.z,0.01);model.scale.setScalar(scale);const center=bounds.getCenter(new THREE.Vector3());model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);g.add(model);g.position.set(x,0,z);parent.add(g);return g}const trailer=material("trailer"+index,0xdce2e5,.28,.48),cab=material("cab"+index,index%2?0x234f75:0x9a3434,.35,.38);
@@ -181,10 +182,10 @@ function build(data){
  const byRow={};(data.polja||[]).forEach(p=>(byRow[p.red]??=[]).push(p));
  if(!warehouseAsset)(data.redovi||[]).forEach(row=>{
   const fields=(byRow[row.red]||[]).sort((a,b)=>a.polje-b.polje);const x=Number(row.x)||30;
-  const min=fields.length?Math.min(...fields.map(f=>Number(f.y)||25)):12,max=fields.length?Math.max(...fields.map(f=>Number(f.y)||25)):38;
-  const bays=Math.max(1,Math.min(fields.length,Math.round((max-min)/2.7)+1));
-  for(let i=0;i<bays;i++){const f=fields[i]||fields[0];makeRackBay(world,x,min+i*2.7,fields.filter(q=>q.polje===f?.polje),row.red)}
-  // end-of-aisle sign
+  const sorted=[...fields].sort((a,b)=>Number(a.polje)-Number(b.polje));
+  const min=sorted.length?Math.min(...sorted.map(f=>Number(f.y)||25)):12;
+  // Svako polje koristi svoju stvarnu Y koordinatu iz baze; ne sabijamo protivpožarni prolaz.
+  for(const f of sorted)makeRackBay(world,x,Number(f.y)||25,[f],row.red);
   const sign=box(world,x,8.8,min-2.0,1.1,.65,.08,material("sign"+row.red,0x173d5b,.15,.5));sign.userData={};
  });
  (data.viljuskari||[]).forEach((v,i)=>makeForklift(v,i));
@@ -215,7 +216,7 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
 canvas.addEventListener("pointerdown",e=>down={x:e.clientX,y:e.clientY});
 canvas.addEventListener("click",e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables);if(hit.length&&snapshot)showDetails(hit[0].object.userData)});
 document.querySelector("#refresh").onclick=load;
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();vehicles.forEach((v,i)=>{v.group.position.x=v.base.x+Math.sin(t*.24+v.phase)*1.25;v.group.position.z=v.base.z+Math.cos(t*.19+v.phase)*.8});controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);vehicles.forEach(v=>{v.group.position.lerp(v.target,Math.min(1,dt*2.8))});controls.update();renderer.render(scene,camera)}animate();
 setView("home");load();setInterval(load,15000);
 })();
 </script>
