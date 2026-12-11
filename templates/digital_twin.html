@@ -88,24 +88,24 @@ function makePallet(parent,x,y,z,scale=1){
  return g;
 }
 function makeCargo(parent,x,y,z,seed=0){
- const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);makePallet(g,0,0,0,.90);
+ const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);makePallet(g,0,0,0,1.02);
  const boxMat=seed%3===0?cardboard:carton2;
- for(let i=0;i<4;i++){const xx=(i%2?-.22:.22),zz=(i<2?-.19:.19);box(g,xx,.52,zz,.40,.62,.38,boxMat)}
- const film=new THREE.Mesh(new THREE.BoxGeometry(.92,1.14,.88),wrap);film.position.y=.54;g.add(film);
- for(let yy=.12;yy<.95;yy+=.16){const strip=new THREE.Mesh(new THREE.BoxGeometry(.835,.018,.795),material("filmline",0xe9f1f4,.08,.22,{transparent:true,opacity:.34}));strip.position.y=yy;g.add(strip)}
+ for(let i=0;i<4;i++){const xx=(i%2?-.25:.25),zz=(i<2?-.23:.23);box(g,xx,.57,zz,.48,.68,.46,boxMat)}
+ const film=new THREE.Mesh(new THREE.BoxGeometry(1.08,1.24,1.02),wrap);film.position.y=.60;g.add(film);
+ for(let yy=.14;yy<1.08;yy+=.18){const strip=new THREE.Mesh(new THREE.BoxGeometry(.98,.025,.92),material("filmline",0xe9f1f4,.08,.22,{transparent:true,opacity:.34}));strip.position.y=yy;g.add(strip)}
  return g;
 }
 function makeRackBay(parent,x,z,fields,rowName){
  const rack=new THREE.Group();rack.position.set(x,0,z);parent.add(rack);
  const bayW=2.55,depth=2.25,levels=5;
  for(const dx of [-bayW/2,bayW/2])for(const dz of [-depth/2,depth/2]){
-  box(rack,dx,4,dz,.22,8,.24,upright);box(rack,dx,.16,dz,.34,.32,.40,dark);
+  box(rack,dx,4,dz,.30,8,.30,upright);box(rack,dx,.16,dz,.48,.34,.48,dark);box(rack,dx,.38,dz,.62,.22,.62,orange);
   for(let y=.5;y<7.7;y+=1.45)box(rack,dx+(dx<0?.15:-.15),y,dz,.24,.10,.20,orange);
  }
  for(let level=0;level<levels;level++){
   const y=.82+level*1.48;
-  box(rack,0,y,-depth/2,bayW,.24,.22,beam);box(rack,0,y,depth/2,bayW,.24,.22,beam);
-  box(rack,0,y-.1,0,bayW,.08,depth,steel);
+  box(rack,0,y,-depth/2,bayW,.30,.28,beam);box(rack,0,y,depth/2,bayW,.30,.28,beam);
+  box(rack,0,y-.1,0,bayW,.13,depth,steel);
   const f=fields[0]||{zauzeto:0,mesta:10,polje:1};
   const total=Math.max(1,Number(f.mesta)||10),occupied=Math.min(total,Math.max(0,Number(f.zauzeto)||0));
   for(let pos=0;pos<2;pos++){
@@ -117,7 +117,7 @@ function makeRackBay(parent,x,z,fields,rowName){
    hit.userData.label=rowName+"-"+String(f.polje||1).padStart(2,"0")+" / N"+(level+1)+" / P"+(pos+1);
   }
  }
- for(const zz of [-.8,.8])for(let yy=1.8;yy<7.7;yy+=1.6)beamBetween(rack,new THREE.Vector3(-1.25,yy,zz),new THREE.Vector3(1.25,yy+1.25,zz),.065,steel);
+ for(const zz of [-.8,.8])for(let yy=1.8;yy<7.7;yy+=1.6)beamBetween(rack,new THREE.Vector3(-1.25,yy,zz),new THREE.Vector3(1.25,yy+1.25,zz),.095,steel);
  return rack;
 }
 function makeForklift(data,index){
@@ -206,7 +206,7 @@ function build(data){
  for(let x=5;x<60;x+=10){box(world,x,0,53,.45,.6,.45,dark);box(world,x-2.3,.02,55,.1,.04,3,lineMat);box(world,x+2.3,.02,55,.1,.04,3,lineMat)}
 }
 function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
-function setView(mode){if(mode==="top"){camera.position.set(30,105,25);controls.target.set(30,0,25)}else if(mode==="front"){camera.position.set(30,9,82);controls.target.set(30,4,25)}else{camera.position.set(59,39,59);controls.target.set(30,4,27)}}
+function setView(mode){if(mode==="top"){camera.position.set(30,105,25);controls.target.set(30,0,25)}else if(mode==="front"){camera.position.set(30,9,82);controls.target.set(30,4,25)}else{camera.position.set(52,35,52);controls.target.set(30,4,27)}}
 document.querySelector("#home").onclick=()=>setView("home");document.querySelector("#top").onclick=()=>setView("top");document.querySelector("#front").onclick=()=>setView("front");
 function showDetails(meta){const el=document.querySelector("#details");el.innerHTML="<b style='color:#edf5fc;font-size:14px'>Lokacija "+meta.red+"-"+String(meta.polje).padStart(2,"0")+"</b><br>Nivo regala: "+meta.nivo+"<br>Zauzetost polja: "+meta.ratio+"<div class='bar'><i style='width:"+Math.min(100,100*(Number(meta.ratio.split("/")[0])||0)/Math.max(1,Number(meta.ratio.split("/")[1])||1))+"%'></i></div><div id='slotInfo' class='muted'>Učitavanje detalja paleta...</div>";
  fetch("/api/polje/"+encodeURIComponent(meta.red)+"/"+meta.polje).then(r=>r.json()).then(items=>{const target=document.querySelector("#slotInfo");if(!target)return;target.innerHTML=items.map(i=>"<div style='border-top:1px solid #26384c;padding:7px 0'><b style='color:#e5eef8'>"+(i.sscc||i.kod||"Lokacija")+"</b><br>"+(i.naziv||"Slobodno paletno mesto")+" · "+(i.kolicina??"—")+" kom<br><span class='muted'>"+i.kod+" · nivo "+i.nivo+"</span></div>").join("")||"Nema evidentiranih paleta."}).catch(()=>{const t=document.querySelector("#slotInfo");if(t)t.textContent="Detalji trenutno nisu dostupni."});
