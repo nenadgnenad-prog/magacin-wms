@@ -206,6 +206,11 @@ def digital_twin():
     return render_template("digital_twin.html")
 
 
+@app.route("/enterprise")
+def enterprise():
+    return render_template("enterprise.html")
+
+
 # ---------------------------------------------------------------- API
 @app.route("/")
 def pocetna():
